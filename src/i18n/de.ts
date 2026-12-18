@@ -1,3 +1,4 @@
+import type { Confidence, PokerAction, TopicId, Verdict } from '../domain/quiz'
 import type { Rank, Suit } from '../domain/cards'
 import { HandCategory } from '../domain/evaluator'
 
@@ -85,3 +86,103 @@ export const HAND_NAMES: Record<HandCategory, { en: string; de: string }> = {
 export function cardName(rank: Rank, suit: Suit): string {
   return `${SUIT_NAMES[suit]} ${RANK_NAMES[rank]}`
 }
+
+
+/** Daily-plan topics (section 5 of the requirements), in German. */
+export const TOPIC_LABELS: Record<TopicId, string> = {
+  spielablauf: 'Spielablauf',
+  handrangfolge: 'Handrangfolge',
+  starthaende: 'Starthände',
+  position: 'Position',
+  aktionen: 'Aktionen',
+  board: 'Board lesen',
+  outs: 'Outs',
+  wahrscheinlichkeiten: 'Wahrscheinlichkeiten',
+  'pot-odds': 'Pot Odds',
+  gegner: 'Gegner einschätzen',
+  'value-bluff': 'Value Bet & Bluff',
+  fehler: 'Typische Fehler',
+  generalprobe: 'Generalprobe (alles gemischt)',
+  wiederholung: 'Wiederholung',
+}
+
+/** English action + German explanation. */
+export const ACTION_LABELS: Record<PokerAction, { en: string; de: string }> = {
+  fold: { en: 'Fold', de: 'aussteigen' },
+  check: { en: 'Check', de: 'schieben, nichts setzen' },
+  call: { en: 'Call', de: 'mitgehen' },
+  bet: { en: 'Bet', de: 'setzen' },
+  raise: { en: 'Raise', de: 'erhöhen' },
+  'all-in': { en: 'All-in', de: 'alle Chips' },
+}
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  correct: 'Richtig',
+  incorrect: 'Nicht richtig',
+  defensible: 'Vertretbar',
+  questionable: 'Fragwürdig',
+}
+
+export const CONFIDENCE_LABELS: Record<Confidence, string> = {
+  geraten: 'geraten',
+  'eher-sicher': 'eher sicher',
+  sicher: 'sicher',
+}
+
+export const train = {
+  lock: 'Antwort festlegen',
+  lockHelp: 'Erst festlegen, dann gibt’s Feedback. Danach lässt sich die Antwort nicht mehr ändern.',
+  confidence: 'Wie sicher bist du? (optional)',
+  rationale: 'Warum? (optional, nur für dich)',
+  rationaleRequired: 'Warum? Ein Satz reicht. (optional)',
+  wrongFirst: 'Noch nicht ganz.',
+  questionableFirst: 'Das ist hier eher fragwürdig.',
+  showHint: 'Denkanstoß zeigen',
+  retry: 'Zweiter Versuch',
+  giveUp: 'Auflösung zeigen',
+  next: 'Weiter',
+  finish: 'Zum Rückblick',
+  pause: 'Pause – später weitermachen',
+  yourAnswer: 'Deine Antwort',
+  firstAnswer: 'Erster Versuch',
+  accepted: (n: number) => (n > 1 ? 'Vertretbare Antworten' : 'Lösung'),
+  why: 'Warum',
+  math: 'Rechenweg',
+  assumptions: 'Annahmen',
+  alternatives: 'Andere Möglichkeiten',
+  takeaway: 'Merksatz',
+  strategyNote: 'Strategiefrage: Es gibt nicht die eine „optimale“ Lösung. Bewertet wird, ob deine Entscheidung mit den sichtbaren Infos vertretbar ist.',
+  amount: 'Auf wie viel? (optional)',
+  amountHelp: 'Gesamtbetrag vor dir auf dieser Straße („raise to“).',
+  numericLabel: 'Deine Zahl',
+  orderUp: 'nach oben',
+  orderDown: 'nach unten',
+  picked: (n: number, of: number) => `${n} von ${of} gewählt`,
+  progress: (i: number, n: number) => `Aufgabe ${i} von ${n}`,
+  blocks: { review: 'Kurz-Wiederholung', new: 'Neues Thema', decisions: 'Entscheidungen' } as const,
+  summary: {
+    title: 'Rückblick',
+    score: (ok: number, n: number) => `${ok} von ${n} im ersten Versuch richtig bzw. vertretbar.`,
+    scoreNote: 'Die Zahl ist nur ein Hinweis – wichtiger ist, was du jetzt besser verstehst.',
+    gaps: 'Wissenslücken von heute',
+    noGaps: 'Heute keine Lücken im ersten Versuch. Stark!',
+    review: 'Kommt bald zur Wiederholung',
+    next: 'Konkrete nächste Übung',
+    nextRepeat: (title: string) => `„${title}“ nochmal mit neuen Karten`,
+    nextTopic: (topic: string) => `Neues Thema: ${topic}`,
+    startNext: 'Jetzt starten',
+    home: 'Zur Startseite',
+    pokerth: 'Lust auf echtes Spiel? Eine Runde PokerTH gegen drei Bots passt gut zum Abschluss.',
+  },
+  table: {
+    pot: 'Pot',
+    toCall: 'Zu zahlen',
+    stack: 'Stack',
+    bet: 'Einsatz',
+    folded: 'gefoldet',
+    you: 'Du',
+    blinds: (s: number, b: number) => `Blinds ${s}/${b}`,
+    streets: { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River' },
+    history: 'Bisher',
+  },
+} as const

@@ -44,12 +44,14 @@ interface PromptBase {
   seed?: number
   /** Cards visible to the learner. Never contains hidden opponent cards or later streets. */
   visibleCards?: { hole?: Card[]; board?: Card[] }
+  /** Other complete hands that are public to everyone (e.g. "Spieler A" vs "Spieler B"). */
+  hands?: { label: string; cards: Card[] }[]
 }
 
 export type QuestionPrompt =
   | (PromptBase & { kind: 'single-choice'; options: { id: string; label: string }[] })
   | (PromptBase & { kind: 'pick-cards'; from: Card[]; pickCount: number })
-  | (PromptBase & { kind: 'order'; items: { id: string; label: string }[] })
+  | (PromptBase & { kind: 'order'; items: { id: string; label: string; cards?: Card[] }[] })
   | (PromptBase & { kind: 'numeric'; unit?: '%' | 'Chips' | 'Outs' })
   | (PromptBase & { kind: 'decision'; legalActions: PokerAction[]; table: TableSnapshot })
 
@@ -60,8 +62,12 @@ export interface TableSnapshot {
   players: { seat: number; name: string; position: 'BTN' | 'SB' | 'BB' | 'UTG'; stack: number; committed: number; folded: boolean }[]
   heroSeat: number
   blinds: { small: number; big: number }
+  /** Everything in the middle, including bets already made on this street. */
   pot: number
   toCall: number
+  street?: 'preflop' | 'flop' | 'turn' | 'river'
+  /** What happened so far in this hand, in plain German, e.g. "UTG erhöht auf 6". */
+  history?: string[]
 }
 
 export type AnswerValue =
@@ -83,6 +89,10 @@ export interface QuestionSolution {
   assumptions?: string[]
   /** Short rule of thumb to remember. */
   takeaway?: string
+  /** Strategy: other reasonable lines and why (not) to take them. */
+  alternatives?: { label: string; note: string }[]
+  /** Step-by-step calculation, if there is one. */
+  math?: string[]
 }
 
 export interface Question {

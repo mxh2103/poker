@@ -12,7 +12,8 @@ export const EXPORT_FORMAT = 'fold-und-feierabend/profile'
 export const EXPORT_VERSION = 1
 
 let store: UseStore | undefined
-function db(): UseStore {
+/** The app's single key-value store (profiles, settings, paused sessions). */
+export function db(): UseStore {
   store ??= createStore('fold-und-feierabend', 'kv')
   return store
 }
@@ -51,6 +52,9 @@ export async function createProfile(name: string, color?: string): Promise<Profi
 
 export async function deleteProfile(id: string): Promise<void> {
   await del(PROFILE_PREFIX + id, db())
+  // Paused sessions belong to the profile, so they go with it.
+  const sessionKeys = (await entries(db())).map(([k]) => String(k)).filter((k) => k.startsWith('session:') && k.endsWith(`:${id}`))
+  await Promise.all(sessionKeys.map((k) => del(k, db())))
   if ((await getActiveProfileId()) === id) await del(ACTIVE_KEY, db())
 }
 
@@ -120,4 +124,20 @@ export async function importProfile(json: string): Promise<ImportResult> {
   }
   await set(PROFILE_PREFIX + incoming.id, incoming, db())
   return { status: 'imported', profile: incoming }
+}
+
+// Serialise read-modify-write updates so two quick answers never overwrite each other.
+let updateQueue: Promise<unknown> = Promise.resolve()
+
+/** Applies `change` to the stored profile and saves it. Returns the new profile. */
+export function updateProfile(id: string, change: (p: Profile) => Profile): Promise<Profile> {
+  const run = updateQueue.then(async () => {
+    const current = await getProfile(id)
+    if (!current) throw new Error('Profil nicht gefunden')
+    const next = { ...change(current), updatedAt: new Date().toISOString() }
+    await set(PROFILE_PREFIX + id, next, db())
+    return next
+  })
+  updateQueue = run.catch(() => {})
+  return run
 }

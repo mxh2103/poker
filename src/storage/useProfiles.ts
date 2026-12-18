@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Profile } from '../domain/profile'
+import { recordAnswer } from '../domain/learning'
+import type { AnswerRecord, Profile } from '../domain/profile'
 import * as store from './profiles'
 
 export interface ProfilesState {
@@ -12,6 +13,8 @@ export interface ProfilesState {
   remove: (id: string) => Promise<void>
   importJson: (json: string) => Promise<store.ImportResult>
   resetAll: () => Promise<void>
+  /** Saves one answer to a profile's progress (also used for the second person in Duo). */
+  record: (profileId: string, record: AnswerRecord) => Promise<void>
   clearError: () => void
 }
 
@@ -66,6 +69,10 @@ export function useProfiles(): ProfilesState {
     remove: (id) => guard(() => store.deleteProfile(id)),
     importJson: (json) => guard(() => store.importProfile(json)),
     resetAll: () => guard(() => store.resetAll()),
+    record: (profileId, rec) =>
+      guard(async () => {
+        await store.updateProfile(profileId, (p) => recordAnswer(p, rec))
+      }),
     clearError: () => setError(undefined),
   }
 }
