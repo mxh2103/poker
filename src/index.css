@@ -226,3 +226,4 @@ select { font: inherit; padding: 0.4em 0.7em; border-radius: 10px; border: 2px s
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.2em 0.8em; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
+.question:focus { outline: none; }

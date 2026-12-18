@@ -1,6 +1,6 @@
 # Fold & Feierabend – Plan, Datenmodell, Annahmen
 
-Stand: Schritt 4 „Session Review“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
+Stand: Schritt 5 „Polish & QA“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
 
 ## Plan in kleinen Schritten
 
@@ -10,7 +10,7 @@ Stand: Schritt 4 „Session Review“ (18.12.2026). Grundlage: `Poker-Trainer-Re
 | 2 | Learning loop | Academy-Drills (Handrangfolge, Vergleich, beste 5 aus 7, Outs, Pot Odds), Decision Trainer mit kuratierten Szenarien, Hinweis + zweiter Versuch, Sicherheit/Begründung, Wiederholung mit neuen Karten, Abschlussansicht | ✅ |
 | 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | ✅ |
 | 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | ✅ manuelle Eingabe; `.pdb`-Import bleibt experimentell (wartet auf echte Datei) |
-| 5 | Polish & QA | Handy + Beamer, Tastatur, Kontraste, Offline-Service-Worker, Regressionstests | |
+| 5 | Polish & QA | Handy + Beamer, Tastatur, Kontraste, Offline-Service-Worker, Regressionstests | ✅ |
 
 ## Architektur
 
@@ -88,6 +88,6 @@ Export: JSON `{ format: 'fold-und-feierabend/profile', version: 1, exportedAt, p
 1. **Private Eingabe im Beamer-Modus (Schritt 3).** Geplant: zwei Browserfenster derselben App auf einem Rechner. Das öffentliche Fenster (`/beamer`) liegt auf dem erweiterten Bildschirm, das private bleibt auf dem Laptop. Synchronisation über `BroadcastChannel`; das öffentliche Fenster bekommt nur `QuestionPrompt` und Status („A hat geantwortet“), nie Antwortinhalt, bis beide gelockt haben. Annahme: Euer Beamer kann **erweitert** statt gespiegelt laufen. Bei Spiegelung gibt es nur den schwächeren Fallback „Beamer kurz schwarz + Partner schaut weg“ – CSS-Verdeckung allein ist keine Geheimhaltung. **Bitte prüfen, ob erweiterter Bildschirm bei euch geht.**
 2. **PokerTH-Import (Schritt 4).** Schema und Feldabdeckung der `.pdb`-Datei sind **nicht verifiziert**. Insbesondere unklar, ob eigene Karten nach einem Fold gespeichert werden. Es wird nichts gebaut, bevor eine echte Exportdatei vorliegt; bis dahin ist das Feature als „Experimentell“ markiert. **Benötigt: 1–2 echte `.pdb`-Exporte aus dem PokerTH-Webclient.**
 3. **Profile.** Beliebig viele möglich, ausgelegt auf zwei. Keine PINs: Profile auf einem gemeinsamen Gerät sind nicht vor dem jeweils anderen geschützt.
-4. **Offline/PWA.** Manifest ist da, ein Service Worker für echtes Offline-Arbeiten fehlt noch (Schritt 5).
+4. **Offline/PWA.** Beim Build erzeugt ein kleines Vite-Plugin `sw.js` mit der genauen Dateiliste (Cache-first, jede Version neuer Cache). Relative Pfade (`base: './'`), damit die App auch in einem Unterordner läuft.
 5. **Pot-Odds-Formel** ist bewusst vereinfacht (ohne künftige Einsätze); das wird im Feedback immer dazugesagt.
 6. **Kartenfarben.** Klassisch zweifarbig (rot/schwarz). Ein Vierfarben-Deck für den Beamer wäre lesbarer und ist leicht nachrüstbar.
