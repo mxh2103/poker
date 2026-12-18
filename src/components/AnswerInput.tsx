@@ -112,23 +112,36 @@ function NumericInput({ unit, onChange }: { unit?: string; onChange: Props['onCh
   )
 }
 
-function DecisionInput({ prompt, value, onChange }: { prompt: Extract<QuestionPrompt, { kind: 'decision' }>; value: AnswerValue | undefined; onChange: Props['onChange'] }) {
+function DecisionInput({ prompt, onChange }: { prompt: Extract<QuestionPrompt, { kind: 'decision' }>; value: AnswerValue | undefined; onChange: Props['onChange'] }) {
+  const [action, setAction] = useState<PokerAction>()
   const [amountText, setAmountText] = useState('')
-  const action = value?.kind === 'decision' ? value.action : undefined
   const sized = action === 'bet' || action === 'raise'
   const amount = amountText.trim() === '' ? undefined : Number(amountText)
   const error = sized && amount !== undefined ? validateAmount(prompt.table, action, amount) : null
 
-  const choose = (a: PokerAction, amt = amount) => {
-    const withAmount = (a === 'bet' || a === 'raise') && amt !== undefined && validateAmount(prompt.table, a, amt) === null
-    onChange({ kind: 'decision', action: a, ...(withAmount ? { amount: amt } : {}) })
+  // The size is optional, but an entered size must be valid – otherwise there is no answer to lock.
+  function emit(a: PokerAction, text: string) {
+    const amt = text.trim() === '' ? undefined : Number(text)
+    if (a !== 'bet' && a !== 'raise') return onChange({ kind: 'decision', action: a })
+    if (amt === undefined) return onChange({ kind: 'decision', action: a })
+    onChange(validateAmount(prompt.table, a, amt) === null ? { kind: 'decision', action: a, amount: amt } : undefined)
   }
 
   return (
     <div className="stack">
       <div className="choices choices--actions" role="radiogroup" aria-label="Aktion">
         {prompt.legalActions.map((a) => (
-          <button key={a} type="button" role="radio" aria-checked={action === a} className={`choice ${action === a ? 'choice--on' : ''}`} onClick={() => choose(a)}>
+          <button
+            key={a}
+            type="button"
+            role="radio"
+            aria-checked={action === a}
+            className={`choice ${action === a ? 'choice--on' : ''}`}
+            onClick={() => {
+              setAction(a)
+              emit(a, amountText)
+            }}
+          >
             <strong>{ACTION_LABELS[a].en}</strong> <span className="muted">– {ACTION_LABELS[a].de}</span>
           </button>
         ))}
@@ -139,14 +152,14 @@ function DecisionInput({ prompt, value, onChange }: { prompt: Extract<QuestionPr
           <input
             inputMode="numeric"
             value={amountText}
+            aria-invalid={error ? true : undefined}
             onChange={(e) => {
               setAmountText(e.target.value)
-              const n = e.target.value.trim() === '' ? undefined : Number(e.target.value)
-              choose(action, n)
+              emit(action, e.target.value)
             }}
             aria-describedby="amount-help"
           />
-          <span id="amount-help" className="muted small">
+          <span id="amount-help" className={`small ${error ? 'error-text' : 'muted'}`} role={error ? 'alert' : undefined}>
             {error ?? train.amountHelp}
           </span>
         </label>

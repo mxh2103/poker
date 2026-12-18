@@ -169,3 +169,4 @@ button.module:disabled { cursor: default; opacity: 0.6; }
 @media (max-width: 30rem) {
   .poker-table { grid-template-columns: 1fr 1fr; grid-template-areas: 'top top' 'center center' 'left right' 'bottom bottom'; border-radius: 1.5em; }
 }
+.error-text { color: #ffb4ad; }

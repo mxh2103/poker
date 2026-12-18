@@ -16,6 +16,12 @@ interface Props {
   mode?: AnswerRecord['mode']
   onRecord: (record: AnswerRecord) => void
   onDone: (result: ItemResult) => void
+  /**
+   * Called after every lock with the result so far. Lets the caller checkpoint the
+   * exercise as answered right away, so a pause/reload before "Weiter" cannot
+   * replay an exercise whose solution was already seen.
+   */
+  onLocked?: (result: ItemResult) => void
   nextLabel?: string
 }
 
@@ -26,7 +32,7 @@ type Phase = 'answer' | 'retry-offer' | 'feedback'
  * The solution is only ever touched through `reveal()`, after a LockedAnswer exists.
  * Use with `key={question.prompt.id}` so each exercise starts fresh.
  */
-export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, onDone, nextLabel = train.next }: Props) {
+export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, onDone, onLocked, nextLabel = train.next }: Props) {
   const { prompt } = question
   const [phase, setPhase] = useState<Phase>('answer')
   const [attempt, setAttempt] = useState<1 | 2>(1)
@@ -62,12 +68,26 @@ export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, o
       answeredAt: locked.lockedAt,
       mode,
     })
+    const now = { locked, feedback }
     if (attempt === 1) {
-      setFirst({ locked, feedback })
+      setFirst(now)
       setPhase(ok ? 'feedback' : 'retry-offer')
+      onLocked?.(result(now))
     } else {
-      setSecond({ locked, feedback })
+      setSecond(now)
       setPhase('feedback')
+      onLocked?.(result(first!, now))
+    }
+  }
+
+  function result(a: Attempt, b?: Attempt): ItemResult {
+    return {
+      questionId: prompt.id,
+      gen: parseQuestionId(prompt.id)?.gen ?? prompt.id,
+      topic: prompt.topic,
+      firstVerdict: a.feedback.verdict,
+      finalVerdict: (b ?? a).feedback.verdict,
+      attempts: b ? 2 : 1,
     }
   }
 
@@ -79,15 +99,7 @@ export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, o
   }
 
   function done() {
-    const final = second ?? first!
-    onDone({
-      questionId: prompt.id,
-      gen: parseQuestionId(prompt.id)?.gen ?? prompt.id,
-      topic: prompt.topic,
-      firstVerdict: first!.feedback.verdict,
-      finalVerdict: final.feedback.verdict,
-      attempts: second ? 2 : 1,
-    })
+    onDone(result(first!, second))
   }
 
   return (

@@ -22,6 +22,12 @@ export function TrainingScreen({ profile, initial, onRecord, onExit, onStart }: 
   const item = plan.items[index]
   const question = useMemo(() => (item ? createQuestion(item.ref) : undefined), [item])
 
+  // The stored checkpoint counts an exercise as done as soon as it is locked (see onLocked).
+  function persist(done: SessionState['results']) {
+    const save = done.length >= plan.items.length ? clearSession(profile.id) : saveSession(profile.id, { plan, results: done })
+    save.catch(() => {})
+  }
+
   if (!item || !question) return <Summary profile={profile} state={state} onExit={onExit} onStart={onStart} />
 
   const blockLabel = item.block === 'new' && plan.kind !== 'decisions' ? `${train.blocks.new}: ${TOPIC_LABELS[plan.topic]}` : train.blocks[item.block]
@@ -38,11 +44,10 @@ export function TrainingScreen({ profile, initial, onRecord, onExit, onStart }: 
         profileId={profile.id}
         onRecord={onRecord}
         nextLabel={index + 1 === plan.items.length ? train.finish : train.next}
+        onLocked={(r) => persist([...results, r])}
         onDone={(r) => {
-          const next = { plan, results: [...results, r] }
-          setState(next)
-          const save = next.results.length >= plan.items.length ? clearSession(profile.id) : saveSession(profile.id, next)
-          save.catch(() => {})
+          setState({ plan, results: [...results, r] })
+          persist([...results, r])
         }}
       />
       <button type="button" className="btn btn--ghost" onClick={onExit}>

@@ -75,4 +75,20 @@ describe('QuestionRunner – think first, feedback second', () => {
     expect(body()).not.toContain(q.solution.explanation)
     expect(screen.getAllByLabelText('Verdeckte Karte').length).toBeGreaterThan(0)
   })
+
+  it('blocks locking while an entered bet size is invalid (blank size stays optional)', () => {
+    const q = createQuestion({ gen: 'dt-utg-aces', seed: 1 })
+    render(<QuestionRunner question={q} profileId="p1" onRecord={() => {}} onDone={() => {}} />)
+    const lock = () => screen.getByRole('button', { name: 'Antwort festlegen' }) as HTMLButtonElement
+    fireEvent.click(screen.getByRole('radio', { name: /^Raise/ }))
+    expect(lock().disabled).toBe(false)
+    const amount = document.querySelector('input[inputmode=numeric]')!
+    fireEvent.change(amount, { target: { value: '0' } })
+    expect(lock().disabled).toBe(true)
+    expect(body()).toMatch(/mindestens auf 4/)
+    fireEvent.change(amount, { target: { value: '6' } })
+    expect(lock().disabled).toBe(false)
+    fireEvent.change(amount, { target: { value: '' } })
+    expect(lock().disabled).toBe(false)
+  })
 })
