@@ -66,9 +66,19 @@ export function validateAmount(table: TableSnapshot, action: PokerAction, amount
   if (amount >= maxTotal) return `Das wären alle deine Chips – dafür gibt es „All-in“.`
   if (action === 'bet' && amount < table.blinds.big) return `Ein Bet muss mindestens einen Big Blind (${table.blinds.big}) groß sein.`
   if (action === 'raise') {
-    // Simplified minimum raise: at least double the current bet (exact rule depends on the last raise size).
-    const min = Math.max(bet * 2, bet + table.blinds.big)
+    const min = bet + lastRaiseIncrement(table)
     if (amount < min) return `Ein Raise muss mindestens auf ${min} gehen.`
   }
   return null
+}
+
+/**
+ * Size of the last bet or raise on this street, read from the amounts in front
+ * of the players: current bet minus the next-lower level (at least one big blind).
+ * Blinds 1/2, UTG raises to 6 → 6 − 2 = 4, so the minimum re-raise is to 10.
+ */
+export function lastRaiseIncrement(table: TableSnapshot): number {
+  const bet = currentBet(table)
+  const below = Math.max(0, ...table.players.map((p) => p.committed).filter((c) => c < bet))
+  return Math.max(bet - below, table.blinds.big)
 }

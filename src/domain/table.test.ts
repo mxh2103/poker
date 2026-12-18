@@ -40,6 +40,11 @@ describe('bet sizes', () => {
     expect(validateAmount(table([0, 0, 0, 0]), 'bet', 1)).toMatch(/Big Blind/)
     expect(validateAmount(table([0, 0, 0, 0]), 'bet', 6)).toBeNull()
     expect(validateAmount(table([0, 0, 0, 10]), 'raise', 15)).toMatch(/mindestens auf 20/)
+    // Preflop: blinds 1/2, UTG raised to 6 (by 4) → minimum re-raise is to 10, as the Academy teaches.
+    expect(validateAmount(table([0, 1, 2, 6]), 'raise', 9)).toMatch(/mindestens auf 10/)
+    expect(validateAmount(table([0, 1, 2, 6]), 'raise', 10)).toBeNull()
+    // Only the blinds in: raise to at least 4.
+    expect(validateAmount(table([0, 1, 2, 0], undefined, undefined, 3), 'raise', 3)).toMatch(/mindestens auf 4/)
     expect(validateAmount(table([0, 0, 0, 10]), 'raise', 20)).toBeNull()
     expect(validateAmount(table([0, 0, 0, 10]), 'raise', 200)).toMatch(/All-in/)
   })
