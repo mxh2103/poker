@@ -4,6 +4,28 @@ Lokale, deutschsprachige Lern-App für Texas Hold’em: allein oder zu zweit am 
 
 Plan, Datenmodell und offene Annahmen: [docs/PLAN.md](docs/PLAN.md).
 
+## Lokal starten (Mac)
+
+Voraussetzung: **Node.js 22.12 oder neuer** (prüfen mit `node -v`; installieren z. B. mit `brew install node` oder von nodejs.org) und git.
+
+```bash
+git clone https://github.com/mxh2103/poker.git
+cd poker
+npm install
+npm run dev
+```
+
+Dann im Browser **http://localhost:5173** öffnen. Beenden mit ⌃C im Terminal.
+
+Für den Spieleabend lieber die fertige Version (schneller, funktioniert danach auch offline):
+
+```bash
+npm run build
+npm run preview    # http://localhost:4173
+```
+
+Später aktualisieren: im Ordner `git pull`, dann `npm install` und neu starten. Die Daten (Profile, Fortschritt, Hände) liegen im Browser und bleiben erhalten – solange dieselbe Adresse (Port) und derselbe Browser benutzt werden.
+
 ## Entwickeln
 
 ```bash
@@ -20,7 +42,7 @@ npm run build
 ```bash
 npm install
 npm run build      # fertige App in dist/ (relative Pfade, läuft in jedem Ordner/Static-Host)
-npx vite preview   # http://localhost:4173 – oder dist/ auf einen beliebigen Static-Host legen
+npm run preview    # http://localhost:4173 – oder dist/ auf einen beliebigen Static-Host legen
 ```
 
 Nach dem ersten Aufruf funktioniert die App offline (Service Worker) und lässt sich im Browser „installieren“ bzw. zum Home-Bildschirm hinzufügen. Alle Daten bleiben im Browser dieses Geräts; mit „Daten → Profil exportieren“ lassen sie sich sichern.
