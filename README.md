@@ -23,4 +23,5 @@ npm run build
 - ✅ Quiz-Datenschema: Lösung nur über eine verbindlich abgegebene Antwort
 - ✅ Academy (alle 14 Tagesthemen), Decision Trainer (11 Situationen), Tagestraining mit Wiederholung, Pause/Fortsetzen und Rückblick
 - ✅ Duo am Beamer: privates Laptop-Fenster + öffentliches Beamer-Fenster, Übergabe, Diskussion, getrennte Fortschritte, Fallback für gespiegelten Beamer
-- ⏳ Session Review (PokerTH-Import experimentell, wartet auf echte Exportdateien)
+- ✅ Session Review mit manueller Handeingabe, Nachspielen vor der eigenen Entscheidung und Übungen aus markierten Fehlern
+- 🧪 PokerTH-`.pdb`-Import: experimentell, prüft nur das Dateiformat – wartet auf echte Exportdateien

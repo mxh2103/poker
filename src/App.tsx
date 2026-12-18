@@ -7,6 +7,7 @@ import { AcademyScreen } from './screens/AcademyScreen'
 import { CardLabScreen } from './screens/CardLabScreen'
 import { DecisionsScreen } from './screens/DecisionsScreen'
 import { DuoScreen } from './screens/DuoScreen'
+import { ReviewScreen } from './screens/ReviewScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -15,7 +16,7 @@ import { loadDuo } from './storage/duo'
 import { loadSession, saveSession } from './storage/sessions'
 import { useProfiles } from './storage/useProfiles'
 
-type Screen = 'home' | 'profiles' | 'cards' | 'settings' | 'academy' | 'decisions' | 'training' | 'duo'
+type Screen = 'home' | 'profiles' | 'cards' | 'settings' | 'academy' | 'decisions' | 'training' | 'duo' | 'review'
 
 export default function App() {
   const profiles = useProfiles()
@@ -103,6 +104,8 @@ export default function App() {
             onRecord={(id, r) => profiles.record(id, r).catch(() => {})}
             onExit={() => setScreen('home')}
           />
+        ) : current === 'review' ? (
+          <ReviewScreen profile={active} onRecord={(r) => profiles.record(active.id, r).catch(() => {})} />
         ) : current === 'training' && training ? (
           <TrainingScreen
             key={training.plan.id}
@@ -128,6 +131,7 @@ export default function App() {
             onAcademy={() => setScreen('academy')}
             onDecisions={() => setScreen('decisions')}
             onDuo={() => setScreen('duo')}
+            onReview={() => setScreen('review')}
             duoPaused={!!savedDuo}
             onCardLab={() => setScreen('cards')}
           />

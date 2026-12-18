@@ -1,6 +1,6 @@
 # Fold & Feierabend – Plan, Datenmodell, Annahmen
 
-Stand: Schritt 2 „Learning loop“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
+Stand: Schritt 4 „Session Review“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
 
 ## Plan in kleinen Schritten
 
@@ -9,7 +9,7 @@ Stand: Schritt 2 „Learning loop“ (18.12.2026). Grundlage: `Poker-Trainer-Req
 | 1 | Foundation | App-Shell, zwei lokale Profile (IndexedDB), Export/Import/Reset, Kartenkomponenten, Seed-Deck, Hand-Evaluator, Mathe-Modul, Quiz-Schema mit „Lösung erst nach Lock“ | dieser PR |
 | 2 | Learning loop | Academy-Drills (Handrangfolge, Vergleich, beste 5 aus 7, Outs, Pot Odds), Decision Trainer mit kuratierten Szenarien, Hinweis + zweiter Versuch, Sicherheit/Begründung, Wiederholung mit neuen Karten, Abschlussansicht | ✅ |
 | 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | ✅ |
-| 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | als Nächstes (Import blockiert auf Beispieldatei) |
+| 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | ✅ manuelle Eingabe; `.pdb`-Import bleibt experimentell (wartet auf echte Datei) |
 | 5 | Polish & QA | Handy + Beamer, Tastatur, Kontraste, Offline-Service-Worker, Regressionstests | |
 
 ## Architektur
@@ -45,6 +45,15 @@ Eigene, bewusst einfache Referenzimplementierung (5-Karten-Bewertung + alle 21 T
 - **Fortschritt:** Originalantwort = Versuch 1, Umentscheidung = Versuch 2, jeweils im eigenen Profil mit `mode: 'duo'`.
 - **Reload/Schließen:** Beamer-Fenster neu geladen → fragt per `hello` den aktuellen öffentlichen Stand ab. Laptop-Fenster geschlossen → Beamer zeigt „nicht verbunden“; das Duo ist gespeichert und lässt sich fortsetzen.
 - **Gespiegelter Beamer (Fallback):** Vor jeder privaten Antwort muss bestätigt werden, dass der Beamer ausgeblendet ist und die andere Person wegschaut. Ein reines Verdecken am Bildschirm wird bewusst nicht als Schutz angeboten.
+
+## Session Review (Schritt 4)
+
+- **Manuelle Handeingabe** (`src/domain/handHistory.ts`, `ReviewScreen`): Blinds, eigene Position, Stacks, eigene Karten, Board (unbekannte Karten bleiben „?“), Aktionen der Reihe nach. Jede Aktion wird beim Eintippen mit derselben Regel-Engine wie im Decision Trainer nachgespielt; unmögliche Aktionen (Check gegen Bet, zu kleiner Raise, Aktion nach Fold …) werden mit Schrittnummer gemeldet.
+- **Nachspielen:** Die Hand wird bis unmittelbar vor einer eigenen Entscheidung rekonstruiert (Pot, Einsätze, Stacks, sichtbares Board, Verlauf). Spätere Aktionen, die eigene damalige Aktion und das Ergebnis bleiben verborgen, bis neu entschieden wurde.
+- **Danach:** heute vs. damals, objektive Fakten (benötigte Equity, Handkategorie, Outs/Trefferchance – nur wenn die Karten bekannt sind), Hinweis „Entscheidung statt Ergebnis bewerten“. Gegnerkarten werden nie geschätzt.
+- **Fehlerkategorien → Übungen:** Markierte Kategorien (Pot Odds, Outs, Handstärke, Position, Starthand, Gegner, Ergebnis-Bias) werden als `mistakeTag` mit passendem Übungstyp gespeichert und landen in der nächsten Kurz-Wiederholung. Automatisch vorgeschlagen wird nur ein eindeutiger Fall (Call mit reinem Draw, Trefferchance klar unter dem Preis).
+- **Speicher:** `hands:<profileId>`; gleiche Hand ein zweites Mal → „schon gespeichert“, nichts wird überschrieben. Profil löschen/Zurücksetzen entfernt die Hände mit.
+- **PokerTH `.pdb` – experimentell:** Die Datei wird nur lokal auf den SQLite-Header geprüft (max. 50 MB), nichts wird geparst oder importiert. Parser erst nach Prüfung einer echten Exportdatei (offener Punkt 2).
 
 ## Datenmodell
 

@@ -68,6 +68,12 @@ export interface TableSnapshot {
   street?: 'preflop' | 'flop' | 'turn' | 'river'
   /** What happened so far in this hand, in plain German, e.g. "UTG erhöht auf 6". */
   history?: string[]
+  /** Amount to match, if it differs from the largest committed amount (short big blind). */
+  facingBet?: number
+  /** Size of the last full bet/raise, if known from the hand's history. */
+  lastRaise?: number
+  /** After a short all-in: the hero already acted and may only call or fold. */
+  raiseClosed?: boolean
 }
 
 export type AnswerValue =

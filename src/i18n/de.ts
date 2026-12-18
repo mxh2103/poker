@@ -27,7 +27,7 @@ export const de = {
       academy: { title: 'Poker Academy', text: 'Handrangfolge, Ablauf, Outs, Pot Odds – Grundlagen mit Übungen.' },
       decisions: { title: 'Decision Trainer', text: 'Konkrete Spielsituationen am Vierertisch: Was tust du, und warum?' },
       duo: { title: 'Duo am Beamer', text: 'Beide antworten privat, dann wird gemeinsam diskutiert und aufgelöst.' },
-      review: { title: 'Session Review', text: 'Eigene PokerTH-Hände nachspielen. Wartet auf echte Beispieldateien.' },
+      review: { title: 'Session Review', text: 'Eigene Hände eintragen und an deinen Entscheidungen neu entscheiden. PokerTH-Import noch experimentell.' },
     },
     cardLab: 'Kartenvorschau',
   },

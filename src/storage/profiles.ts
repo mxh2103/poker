@@ -52,8 +52,10 @@ export async function createProfile(name: string, color?: string): Promise<Profi
 
 export async function deleteProfile(id: string): Promise<void> {
   await del(PROFILE_PREFIX + id, db())
-  // Paused sessions belong to the profile, so they go with it.
-  const sessionKeys = (await entries(db())).map(([k]) => String(k)).filter((k) => k.startsWith('session:') && k.endsWith(`:${id}`))
+  // Paused sessions and entered hands belong to the profile, so they go with it.
+  const sessionKeys = (await entries(db()))
+    .map(([k]) => String(k))
+    .filter((k) => (k.startsWith('session:') && k.endsWith(`:${id}`)) || k === `hands:${id}`)
   await Promise.all(sessionKeys.map((k) => del(k, db())))
   if ((await getActiveProfileId()) === id) await del(ACTIVE_KEY, db())
 }
