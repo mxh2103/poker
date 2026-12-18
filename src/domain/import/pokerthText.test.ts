@@ -108,4 +108,13 @@ describe('PokerTH text protocol (real export, 18.12.2026)', () => {
     const one = sample.replace('Meine Karten: J♠ 10♦', 'Meine Karten: J♠')
     expect(parsePokerThText(one, now).hands.find((x) => x.number === 5)!.problems.join(' ')).toMatch(/keine zwei Karten/)
   })
+
+  it('checks the number of cards on each street and the street order', () => {
+    const short = sample.replace('--- Flop [Q♦, 7♣, K♥] · Pot: 90 ---', '--- Flop [7♣, K♥] · Pot: 90 ---')
+    const h = parsePokerThText(short, now).hands.find((x) => x.number === 5)!
+    expect(h.hand).toBeUndefined()
+    expect(h.problems).toEqual(['Flop hat 2 statt 3 Karte(n).'])
+    const swapped = sample.replace('--- Turn [2♦] · Pot: 130 ---', '--- River [2♦] · Pot: 130 ---')
+    expect(parsePokerThText(swapped, now).hands.find((x) => x.number === 5)!.problems.join(' ')).toMatch(/falscher Reihenfolge/)
+  })
 })

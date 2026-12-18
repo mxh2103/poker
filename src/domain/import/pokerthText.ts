@@ -178,10 +178,16 @@ function build(r: RawHand, hero: string, played: string | undefined, now: Date, 
   const board: (Card | null)[] = [null, null, null, null, null]
   try {
     hole = parseCards(r.hole!)
+    const expected: Street[] = ['flop', 'turn', 'river']
+    const want: Record<string, number> = { flop: 3, turn: 1, river: 1 }
+    r.streets.forEach((s, i) => {
+      if (s.street !== expected[i]) throw new Error(`Straßen in falscher Reihenfolge: „${s.street}“ an Stelle ${i + 1}.`)
+      const n = parseCards(s.cards).length
+      if (n !== want[s.street]) throw new Error(`${s.street === 'flop' ? 'Flop' : s.street === 'turn' ? 'Turn' : 'River'} hat ${n} statt ${want[s.street]} Karte(n).`)
+    })
     const shown = r.streets.flatMap((s) => parseCards(s.cards))
     shown.slice(0, 5).forEach((c, i) => (board[i] = c))
     if (hole.length !== 2) throw new Error(`Deine Karten „${r.hole}“ sind keine zwei Karten.`)
-    if (shown.length > 5) throw new Error('Mehr als fünf Boardkarten.')
     assertUniqueCards([...hole, ...shown])
   } catch (e) {
     problems.push((e as Error).message)
