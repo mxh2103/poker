@@ -208,4 +208,24 @@ describe('manual hand replay', () => {
     h.actions[4] = { street: 'preflop', position: 'UTG', action: 'call' }
     expect(replay(h).pot).toBe(1 + 7 + 7 + 7)
   })
+
+  it('several short all-ins that add up to a full raise reopen raising', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'UTG',
+      stacks: { BTN: 8, SB: 10, BB: 200, UTG: 200 },
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'UTG', action: 'raise', amount: 6 },
+        { street: 'preflop', position: 'BTN', action: 'all-in' },
+        { street: 'preflop', position: 'SB', action: 'all-in' },
+        { street: 'preflop', position: 'BB', action: 'call' },
+        { street: 'preflop', position: 'UTG', action: 'raise', amount: 14 },
+      ],
+    }
+    expect(legalActions(decisionPoint(h, 4).table)).toContain('raise')
+    expect(replay(h).pot).toBe(8 + 10 + 10 + 14)
+    h.actions[4] = { street: 'preflop', position: 'UTG', action: 'raise', amount: 13 }
+    expect(() => replay(h)).toThrow(/mindestens auf 14/)
+  })
 })

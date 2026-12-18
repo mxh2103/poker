@@ -73,8 +73,12 @@ export interface Round {
   facingBet: number
   /** Size of the last full bet or raise (the minimum raise increment). */
   lastFullRaise: number
-  /** Who has acted since the last full bet/raise: after a short all-in they may only call or fold. */
-  acted: Position[]
+  /**
+   * The bet each player last acted against. A player may raise again only if the
+   * bet has since grown by at least a full raise – possibly through several short
+   * all-ins together (TDA reopening rule); otherwise they may only call or fold.
+   */
+  actedAgainst: Partial<Record<Position, number>>
 }
 
 export interface ReplayState {
@@ -86,7 +90,7 @@ export interface ReplayState {
 }
 
 function freshRound(street: Street, blinds: ManualHand['blinds']): Round {
-  return { facingBet: street === 'preflop' ? blinds.big : 0, lastFullRaise: blinds.big, acted: [] }
+  return { facingBet: street === 'preflop' ? blinds.big : 0, lastFullRaise: blinds.big, actedAgainst: {} }
 }
 
 function verb(a: HandAction, put: number): string {
@@ -123,8 +127,13 @@ function snapshotFor(state: ReplayState, hand: ManualHand, actor: Position): Tab
     toCall: Math.min(me.stack, Math.max(0, bet - me.committed)),
     facingBet: bet,
     lastRaise: state.round.lastFullRaise,
-    raiseClosed: state.round.acted.includes(actor),
+    raiseClosed: raiseClosed(state.round, bet, actor),
   }
+}
+
+function raiseClosed(round: Round, bet: number, actor: Position): boolean {
+  const before = round.actedAgainst[actor]
+  return before !== undefined && bet - before < round.lastFullRaise
 }
 
 /** The next player in acting order after `last` (or the first of the street) who still has to act. */
@@ -230,10 +239,10 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
       pending = new Set(seats.filter((s) => !s.folded && s.stack > 0 && s !== seat).map((s) => s.position))
       const increment = seat.committed - facing
       // … but only a full bet/raise reopens raising for players who already acted.
-      if (increment >= round.lastFullRaise) round = { facingBet: seat.committed, lastFullRaise: increment, acted: [a.position] }
-      else round = { ...round, facingBet: seat.committed, acted: [...round.acted, a.position] }
+      const lastFullRaise = increment >= round.lastFullRaise ? increment : round.lastFullRaise
+      round = { facingBet: seat.committed, lastFullRaise, actedAgainst: { ...round.actedAgainst, [a.position]: seat.committed } }
     } else {
-      round = { ...round, acted: [...round.acted, a.position] }
+      round = { ...round, actedAgainst: { ...round.actedAgainst, [a.position]: facing } }
     }
     history.push(`${NAMES[a.position]}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
   }
