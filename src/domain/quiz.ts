@@ -59,7 +59,16 @@ export type QuestionKind = QuestionPrompt['kind']
 
 /** What the learner can see at the table at decision time. */
 export interface TableSnapshot {
-  players: { seat: number; name: string; position: 'BTN' | 'SB' | 'BB' | 'UTG'; stack: number; committed: number; folded: boolean }[]
+  players: {
+    seat: number
+    name: string
+    position: 'BTN' | 'SB' | 'BB' | 'UTG'
+    stack: number
+    committed: number
+    folded: boolean
+    /** The stack is not known (imported log); show "?" instead of the number. */
+    stackUnknown?: boolean
+  }[]
   heroSeat: number
   blinds: { small: number; big: number }
   /** Everything in the middle, including bets already made on this street. */

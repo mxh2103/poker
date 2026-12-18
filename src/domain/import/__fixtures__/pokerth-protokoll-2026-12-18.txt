@@ -1,0 +1,278 @@
+PokerTH — Protokoll
+Protokoll — Tisch von mxh — 18.12.2026, 17:14:29
+────────────────────
+══ Hand # 1 — Blinds 10/20 ══
+🔘 Geber: mxh
+Meine Karten: 4♦ 2♣
+Falcon Fay: Fold
+mxh: Fold
+Sir Raise-a-lot: Fold 10
+🏆 Crazy Ivan +30
+══ Hand # 2 — Blinds 10/20 ══
+🔘 Geber: Sir Raise-a-lot
+Meine Karten: 6♥ 3♦
+mxh: Call 20
+Sir Raise-a-lot: Fold
+Crazy Ivan: Raise 84
+Falcon Fay: Raise 259
+mxh: Fold 20
+Crazy Ivan: Call 259
+--- Flop [3♠, Q♥, 9♠] · Pot: 538 ---
+Crazy Ivan: Check
+Falcon Fay: Bet 430
+Crazy Ivan: Fold
+🏆 Falcon Fay +968
+══ Hand # 3 — Blinds 10/20 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: 3♦ 10♦
+Sir Raise-a-lot: Fold
+Crazy Ivan: Fold
+Falcon Fay: Raise 61
+mxh: Call 61
+--- Flop [8♠, 6♥, Q♥] · Pot: 122 ---
+Falcon Fay: Bet 113
+mxh: Fold
+🏆 Falcon Fay +235
+══ Hand # 4 — Blinds 10/20 ══
+🔘 Geber: Falcon Fay
+Meine Karten: A♣ Q♣
+Crazy Ivan: Fold
+Falcon Fay: Fold
+mxh: Raise 40
+Sir Raise-a-lot: Raise 93
+mxh: Raise 146
+Sir Raise-a-lot: Raise 463
+mxh: Raise 780
+Sir Raise-a-lot: Fold 463
+🏆 mxh +1 243
+══ Hand # 5 — Blinds 10/20 ══
+🔘 Geber: mxh
+Meine Karten: J♠ 10♦
+Falcon Fay: Fold
+mxh: Raise 40
+Sir Raise-a-lot: Fold 10
+Crazy Ivan: Call 40
+--- Flop [Q♦, 7♣, K♥] · Pot: 90 ---
+Crazy Ivan: Check
+mxh: Bet 20
+Crazy Ivan: Call 20
+--- Turn [2♦] · Pot: 130 ---
+Crazy Ivan: Check
+mxh: Bet 20
+Crazy Ivan: Call 20
+--- River [5♦] · Pot: 170 ---
+Crazy Ivan: Check
+mxh: Check
+mxh: J♠ 10♦ — — Höchste Karte K
+Crazy Ivan: 2♣ 4♦ — ⚪ Paar 2
+🏆 Crazy Ivan +170
+══ Hand # 6 — Blinds 10/20 ══
+🔘 Geber: Sir Raise-a-lot
+Meine Karten: 2♣ Q♣
+mxh: Fold
+Sir Raise-a-lot: Fold
+Crazy Ivan: Call 20
+Falcon Fay: Check 20
+--- Flop [6♦, 2♦, 4♦] · Pot: 40 ---
+Crazy Ivan: Check
+Falcon Fay: Bet 51
+Crazy Ivan: Call 51
+--- Turn [2♠] · Pot: 142 ---
+Crazy Ivan: Check
+Falcon Fay: Check
+--- River [10♦] · Pot: 142 ---
+Crazy Ivan: Check
+Falcon Fay: Check
+Crazy Ivan: J♠ K♠ — ⚪ Paar 2
+Falcon Fay: 3♦ J♥ — 🟠 Flush
+🏆 Falcon Fay +142
+══ Hand # 7 — Blinds 10/20 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: 7♥ A♠
+Sir Raise-a-lot: Fold
+Crazy Ivan: Fold
+Falcon Fay: Fold 10
+🏆 mxh +30
+══ Hand # 8 — Blinds 10/20 ══
+🔘 Geber: Falcon Fay
+Meine Karten: 5♦ 7♠
+Crazy Ivan: Raise 64
+Falcon Fay: Fold
+mxh: Call 64
+Sir Raise-a-lot: Call 64
+--- Flop [7♥, 3♠, 2♦] · Pot: 192 ---
+mxh: Check
+Sir Raise-a-lot: Check
+Crazy Ivan: Bet 185
+mxh: Call 185
+Sir Raise-a-lot: Raise 832
+Crazy Ivan: Fold 185
+mxh: Call 832
+--- Turn [Q♠] · Pot: 2 041 ---
+mxh: Check
+Sir Raise-a-lot: Bet 1697
+mxh: Call 1697
+--- River [9♠] · Pot: 5 435 ---
+mxh: Check
+Sir Raise-a-lot: All-in 1924
+mxh: All-in 2719
+mxh: 5♦ 7♠ — ⚪ Paar 7
+🏆 mxh +795
+Sir Raise-a-lot: A♠ A♣ — ⚪ Paar A
+🏆 Sir Raise-a-lot +9 283
+══ Hand # 9 — Blinds 10/20 ══
+🔘 Geber: mxh
+Meine Karten: J♣ 3♥
+Falcon Fay: Fold
+mxh: Call 20
+Sir Raise-a-lot: Fold 10
+Crazy Ivan: Check 20
+--- Flop [2♦, 10♠, 2♥] · Pot: 50 ---
+Crazy Ivan: Bet 63
+mxh: Fold
+🏆 Crazy Ivan +113
+══ Hand # 10 — Blinds 10/20 ══
+🔘 Geber: Sir Raise-a-lot
+Meine Karten: 5♠ 10♠
+mxh: Call 20
+Sir Raise-a-lot: Fold
+Crazy Ivan: Raise 84
+Falcon Fay: Fold 20
+mxh: Call 84
+--- Flop [J♠, 3♣, 2♦] · Pot: 188 ---
+Crazy Ivan: Bet 182
+mxh: Fold
+🏆 Crazy Ivan +370
+══ Hand # 11 — Blinds 10/20 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: J♥ 3♥
+Sir Raise-a-lot: Fold
+Crazy Ivan: Fold
+Falcon Fay: Fold 10
+🏆 mxh +30
+══ Hand # 12 — Blinds 10/20 ══
+🔘 Geber: Falcon Fay
+Meine Karten: 9♠ J♠
+Crazy Ivan: Fold
+Falcon Fay: Fold
+mxh: Fold 10
+🏆 Sir Raise-a-lot +30
+══ Hand # 13 — Blinds 10/20 ══
+🔘 Geber: mxh
+Meine Karten: 8♠ J♥
+Falcon Fay: Fold
+mxh: Fold
+Sir Raise-a-lot: Raise 63
+Crazy Ivan: Raise 204
+Sir Raise-a-lot: Call 204
+--- Flop [Q♣, 9♣, A♦] · Pot: 408 ---
+Sir Raise-a-lot: Check
+Crazy Ivan: Bet 371
+Sir Raise-a-lot: Call 371
+--- Turn [2♦] · Pot: 1 150 ---
+Sir Raise-a-lot: Check
+Crazy Ivan: Bet 1008
+Sir Raise-a-lot: Call 1008
+--- River [Q♦] · Pot: 3 166 ---
+Sir Raise-a-lot: Bet 2621
+Crazy Ivan: All-in 3072
+Sir Raise-a-lot: Call 3072
+Sir Raise-a-lot: 7♠ 7♦ — 🔵 Zwei Paare Q/7
+Crazy Ivan: A♥ A♠ — 🔴 Full House A/Q
+🏆 Crazy Ivan +9 310
+══ Hand # 14 — Blinds 10/20 ══
+🔘 Geber: Sir Raise-a-lot
+Meine Karten: K♥ 6♥
+mxh: Fold
+Sir Raise-a-lot: Call 20
+Crazy Ivan: Call 20
+Falcon Fay: Check 20
+--- Flop [6♦, Q♣, 4♣] · Pot: 60 ---
+Crazy Ivan: Bet 72
+Falcon Fay: Fold
+Sir Raise-a-lot: Call 72
+--- Turn [9♥] · Pot: 204 ---
+Crazy Ivan: Bet 195
+Sir Raise-a-lot: Raise 718
+Crazy Ivan: Raise 2201
+Sir Raise-a-lot: All-in 4536
+Crazy Ivan: All-in 9218
+--- River [J♦] · Pot: 13 958 ---
+Sir Raise-a-lot: Q♠ K♦ — ⚪ Paar Q
+Crazy Ivan: Q♥ J♠ — 🔵 Zwei Paare Q/J
+🏆 Crazy Ivan +13 958
+☠ Sir Raise-a-lot ausgeschieden
+══ Hand # 15 — Blinds 10/20 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: 7♥ 6♠
+Crazy Ivan: Fold
+Falcon Fay: Fold 10
+🏆 mxh +30
+══ Hand # 16 — Blinds 20/40 ══
+🔘 Geber: Falcon Fay
+Meine Karten: 6♥ 10♥
+Falcon Fay: Fold
+mxh: Fold 20
+🏆 Crazy Ivan +60
+══ Hand # 17 — Blinds 20/40 ══
+🔘 Geber: mxh
+Meine Karten: 7♠ 3♠
+mxh: Fold
+Crazy Ivan: Raise 129
+Falcon Fay: Raise 397
+Crazy Ivan: Call 397
+--- Flop [8♣, 6♣, 6♠] · Pot: 794 ---
+Crazy Ivan: Bet 722
+Falcon Fay: Call 722
+--- Turn [10♦] · Pot: 2 238 ---
+Crazy Ivan: Bet 1964
+Falcon Fay: Call 1964
+--- River [2♠] · Pot: 6 166 ---
+Crazy Ivan: Check
+Falcon Fay: Check
+Crazy Ivan: 2♣ K♣ — 🔵 Zwei Paare 6/2
+🏆 Crazy Ivan +6 166
+Falcon Fay: J♣ A♠ — ⚪ Paar 6
+══ Hand # 18 — Blinds 20/40 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: K♣ 10♣
+Crazy Ivan: Fold
+Falcon Fay: Fold 20
+🏆 mxh +60
+══ Hand # 19 — Blinds 20/40 ══
+🔘 Geber: Falcon Fay
+Meine Karten: 4♣ A♠
+Falcon Fay: Fold
+mxh: Raise 80
+Crazy Ivan: Call 80
+--- Flop [J♥, 8♥, 3♠] · Pot: 160 ---
+mxh: Check
+Crazy Ivan: Check
+--- Turn [2♥] · Pot: 160 ---
+mxh: Check
+Crazy Ivan: Bet 178
+mxh: Fold
+🏆 Crazy Ivan +338
+══ Hand # 20 — Blinds 20/40 ══
+🔘 Geber: mxh
+Meine Karten: 8♦ 9♥
+mxh: Call 40
+Crazy Ivan: Raise 169
+Falcon Fay: Fold 40
+mxh: Call 169
+--- Flop [J♥, Q♥, 7♦] · Pot: 378 ---
+Crazy Ivan: Bet 365
+mxh: Call 365
+--- Turn [Q♠] · Pot: 1 108 ---
+Crazy Ivan: Bet 992
+mxh: All-in 87
+--- River [J♦] · Pot: 2 187 ---
+mxh: 8♦ 9♥ — 🔵 Zwei Paare Q/J
+🏆 mxh +1 282
+Crazy Ivan: 7♠ 5♠ — 🔵 Zwei Paare Q/J
+🏆 Crazy Ivan +905
+══ Hand # 21 — Blinds 20/40 ══
+🔘 Geber: Crazy Ivan
+Meine Karten: Q♦ K♥
+Crazy Ivan: Fold
+Falcon Fay: Raise 121

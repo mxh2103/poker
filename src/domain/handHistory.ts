@@ -43,6 +43,16 @@ export interface ManualHand {
   board: (Card | null)[]
   actions: HandAction[]
   note?: string
+  /** Seats nobody sat in (three-handed hands). Default: all four seats are taken. */
+  absent?: Position[]
+  /** Stacks that the source did not contain; the stored number is only a placeholder for the rules engine. */
+  unknownStacks?: Position[]
+  /** Player names from an imported log. */
+  names?: Partial<Record<Position, string>>
+}
+
+export function seatName(hand: ManualHand, pos: Position): string {
+  return hand.names?.[pos] ?? NAMES[pos]
 }
 
 export function emptyHand(now = new Date()): ManualHand {
@@ -112,7 +122,17 @@ function verb(a: HandAction, put: number): string {
 
 function snapshotFor(state: ReplayState, hand: ManualHand, actor: Position): TableSnapshot {
   const base: TableSnapshot = {
-    players: state.seats.map((s, seat) => ({ seat, name: NAMES[s.position], position: s.position, stack: s.stack, committed: s.committed, folded: s.folded })),
+    players: state.seats
+      .map((s, seat) => ({
+        seat,
+        name: seatName(hand, s.position),
+        position: s.position,
+        stack: s.stack,
+        committed: s.committed,
+        folded: s.folded,
+        ...(hand.unknownStacks?.includes(s.position) ? { stackUnknown: true } : {}),
+      }))
+      .filter((p) => !hand.absent?.includes(p.position)),
     heroSeat: SEATS.indexOf(actor),
     blinds: hand.blinds,
     pot: state.pot,
@@ -120,7 +140,7 @@ function snapshotFor(state: ReplayState, hand: ManualHand, actor: Position): Tab
     street: state.street,
     history: [...state.history],
   }
-  const me = base.players[base.heroSeat]
+  const me = base.players.find((p) => p.seat === base.heroSeat)!
   const bet = Math.max(state.round.facingBet, ...base.players.map((p) => p.committed))
   return {
     ...base,
@@ -169,7 +189,10 @@ export class ReplayError extends Error {
 export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayState {
   const blindError = blindProblem(hand.blinds)
   if (blindError) throw new ReplayError(-1, blindError)
-  const seats: Seat[] = SEATS.map((position) => ({ position, stack: hand.stacks[position], committed: 0, invested: 0, folded: false }))
+  const absent = (pos: Position) => hand.absent?.includes(pos) ?? false
+  if (absent('SB') || absent('BB') || absent(hand.hero)) throw new ReplayError(-1, 'Small Blind, Big Blind und du müssen am Tisch sitzen.')
+  const seats: Seat[] = SEATS.map((position) => ({ position, stack: absent(position) ? 0 : hand.stacks[position], committed: 0, invested: 0, folded: absent(position) }))
+  const name = (pos: Position) => seatName(hand, pos)
   const post = (pos: Position, amount: number) => {
     const s = seats[SEATS.indexOf(pos)]
     const put = Math.min(amount, s.stack)
@@ -202,7 +225,7 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
     if (seats.filter((s) => !s.folded).length < 2) throw new ReplayError(i, 'Die Hand ist schon vorbei – alle anderen haben gefoldet.')
     if (a.street !== street) {
       const open = stillToAct()
-      if (open.length) throw new ReplayError(i, `Die Setzrunde (${street}) ist noch nicht fertig: ${open.map((s) => NAMES[s.position]).join(', ')} muss noch handeln.`)
+      if (open.length) throw new ReplayError(i, `Die Setzrunde (${street}) ist noch nicht fertig: ${open.map((s) => name(s.position)).join(', ')} muss noch handeln.`)
       if (STREETS.indexOf(a.street) !== STREETS.indexOf(street) + 1 && seats.filter((s) => !s.folded && s.stack > 0).length >= 2)
         throw new ReplayError(i, 'Eine Straße wurde übersprungen.')
       street = a.street
@@ -214,12 +237,12 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
       history.push(`${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}${shown.every(Boolean) ? '' : ' (Karten teilweise unbekannt)'}: Pot ${pot}.`)
     }
     const seat = seats[SEATS.indexOf(a.position)]
-    if (seat.folded) throw new ReplayError(i, `${NAMES[a.position]} hat schon gefoldet.`)
+    if (seat.folded) throw new ReplayError(i, `${name(a.position)} hat schon gefoldet.`)
     const next = nextToAct(street, lastActor, stillToAct().map((x) => x.position))
-    if (next !== a.position) throw new ReplayError(i, `${NAMES[a.position]} ist hier nicht am Zug${next ? ` – zuerst ist ${NAMES[next]} dran` : ''}.`)
+    if (next !== a.position) throw new ReplayError(i, `${name(a.position)} ist hier nicht am Zug${next ? ` – zuerst ist ${name(next)} dran` : ''}.`)
     const table = snapshotFor({ street, seats, pot, history, round }, hand, a.position)
     const legal = legalActions(table)
-    if (!legal.includes(a.action)) throw new ReplayError(i, `${NAMES[a.position]} kann hier nicht „${a.action}“ (erlaubt: ${legal.join(', ') || 'nichts'}).`)
+    if (!legal.includes(a.action)) throw new ReplayError(i, `${name(a.position)} kann hier nicht „${a.action}“ (erlaubt: ${legal.join(', ') || 'nichts'}).`)
     let put = 0
     if (a.action === 'fold') seat.folded = true
     else if (a.action === 'call') put = post(a.position, table.toCall)
@@ -244,7 +267,7 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
     } else {
       round = { ...round, actedAgainst: { ...round.actedAgainst, [a.position]: facing } }
     }
-    history.push(`${NAMES[a.position]}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
+    history.push(`${name(a.position)}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
   }
   return { street, seats, pot, history, round }
 }
@@ -268,16 +291,23 @@ export interface DecisionPoint {
   winnablePot: number
 }
 
-export function decisionPoint(hand: ManualHand, index: number): DecisionPoint {
+/** The table as the player of action `index` saw it right before acting. */
+export function tableBefore(hand: ManualHand, index: number): { table: TableSnapshot; state: ReplayState } {
   const actual = hand.actions[index]
-  if (!actual || actual.position !== hand.hero) throw new Error('Keine eigene Entscheidung an dieser Stelle')
   const state = replay(hand, index)
   // The street may change with this very action (first action on the flop).
   const street = actual.street
   const visible = { ...state, street, seats: state.street === street ? state.seats : state.seats.map((s) => ({ ...s, committed: 0 })) }
   if (state.street !== street) visible.round = freshRound(street, hand.blinds)
   if (state.street !== street) visible.history = [...state.history, `${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}: Pot ${state.pot}.`]
-  const table = snapshotFor(visible, hand, hand.hero)
+  return { table: snapshotFor(visible, hand, actual.position), state }
+}
+
+export function decisionPoint(hand: ManualHand, index: number): DecisionPoint {
+  const actual = hand.actions[index]
+  if (!actual || actual.position !== hand.hero) throw new Error('Keine eigene Entscheidung an dieser Stelle')
+  const street = actual.street
+  const { table, state } = tableBefore(hand, index)
   const heroSeat = state.seats[SEATS.indexOf(hand.hero)]
   const cap = heroSeat.invested + table.toCall
   const winnablePot = state.seats.reduce((sum, s) => sum + (s === heroSeat ? s.invested : Math.min(s.invested, cap)), 0)
@@ -363,6 +393,7 @@ export function handProblems(hand: ManualHand): string[] {
   const blindError = blindProblem(hand.blinds)
   if (blindError) problems.push(blindError)
   for (const pos of SEATS) {
+    if (hand.absent?.includes(pos)) continue
     if (!Number.isInteger(hand.stacks[pos]) || hand.stacks[pos] <= 0) problems.push(`Stack ${NAMES[pos]} muss eine positive ganze Zahl sein.`)
   }
   if (!blindError) {
@@ -379,7 +410,7 @@ export function handProblems(hand: ManualHand): string[] {
 /** Content fingerprint for duplicate detection (ignores id and creation time). */
 export function handFingerprint(hand: ManualHand): string {
   const c = (x: Card | null) => (x ? cardIndex(x) : -1)
-  return JSON.stringify([hand.blinds, hand.hero, hand.stacks, hand.hole.map(c), hand.board.map(c), hand.actions])
+  return JSON.stringify([hand.blinds, hand.hero, hand.stacks, hand.hole.map(c), hand.board.map(c), hand.actions, hand.absent ?? []])
 }
 
 /** Usual acting order on a street (for the entry form's suggestions). */
