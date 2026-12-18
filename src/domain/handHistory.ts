@@ -106,10 +106,28 @@ function snapshotFor(state: ReplayState, hand: ManualHand, actor: Position): Tab
   return { ...base, toCall: Math.min(me.stack, Math.max(0, bet - me.committed)) }
 }
 
+/** The next player in acting order after `last` (or the first of the street) who still has to act. */
+function nextToAct(street: Street, last: Position | null, open: Position[]): Position | undefined {
+  const order = actingOrder(street)
+  const start = last === null ? 0 : order.indexOf(last) + 1
+  for (let k = 0; k < order.length; k++) {
+    const pos = order[(start + k) % order.length]
+    if (open.includes(pos)) return pos
+  }
+  return undefined
+}
+
+function blindProblem(blinds: ManualHand['blinds']): string | undefined {
+  const ok = (n: number) => Number.isInteger(n) && n > 0
+  if (!ok(blinds.small) || !ok(blinds.big)) return 'Blinds müssen positive ganze Zahlen sein.'
+  if (blinds.small > blinds.big) return 'Der Small Blind darf nicht größer als der Big Blind sein.'
+  return undefined
+}
+
 export class ReplayError extends Error {
   readonly index: number
   constructor(index: number, message: string) {
-    super(`Aktion ${index + 1}: ${message}`)
+    super(index < 0 ? message : `Aktion ${index + 1}: ${message}`)
     this.index = index
   }
 }
@@ -119,6 +137,8 @@ export class ReplayError extends Error {
  * (wrong street order, check facing a bet, too small raise, more chips than the stack …).
  */
 export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayState {
+  const blindError = blindProblem(hand.blinds)
+  if (blindError) throw new ReplayError(-1, blindError)
   const seats: Seat[] = SEATS.map((position) => ({ position, stack: hand.stacks[position], committed: 0, invested: 0, folded: false }))
   const post = (pos: Position, amount: number) => {
     const s = seats[SEATS.indexOf(pos)]
@@ -130,6 +150,8 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
   }
   /** Players who still have to act in the current betting round. */
   let pending = new Set<Position>(seats.filter((s) => s.stack > 0).map((s) => s.position))
+  /** Who acted last on this street; the next actor is the next open seat after them. */
+  let lastActor: Position | null = null
   const stillToAct = () => {
     const live = seats.filter((s) => !s.folded)
     if (live.length < 2) return []
@@ -154,13 +176,15 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
         throw new ReplayError(i, 'Eine Straße wurde übersprungen.')
       street = a.street
       pending = new Set(seats.filter((s) => !s.folded && s.stack > 0).map((s) => s.position))
+      lastActor = null
       for (const s of seats) s.committed = 0
       const shown = hand.board.slice(0, BOARD_COUNT[street])
       history.push(`${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}${shown.every(Boolean) ? '' : ' (Karten teilweise unbekannt)'}: Pot ${pot}.`)
     }
     const seat = seats[SEATS.indexOf(a.position)]
     if (seat.folded) throw new ReplayError(i, `${NAMES[a.position]} hat schon gefoldet.`)
-    if (!stillToAct().includes(seat)) throw new ReplayError(i, `${NAMES[a.position]} ist hier nicht am Zug.`)
+    const next = nextToAct(street, lastActor, stillToAct().map((x) => x.position))
+    if (next !== a.position) throw new ReplayError(i, `${NAMES[a.position]} ist hier nicht am Zug${next ? ` – zuerst ist ${NAMES[next]} dran` : ''}.`)
     const betBefore = Math.max(0, ...seats.map((s) => s.committed))
     const table = snapshotFor({ street, seats, pot, history }, hand, a.position)
     const legal = legalActions(table)
@@ -177,6 +201,7 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
     }
     pot += put
     pending.delete(a.position)
+    lastActor = a.position
     // A bet or raise reopens the action for everyone else still in the hand.
     if (seat.committed > betBefore) pending = new Set(seats.filter((s) => !s.folded && s.stack > 0 && s !== seat).map((s) => s.position))
     history.push(`${NAMES[a.position]}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
@@ -294,13 +319,17 @@ export function handProblems(hand: ManualHand): string[] {
   } catch (e) {
     problems.push((e as Error).message)
   }
+  const blindError = blindProblem(hand.blinds)
+  if (blindError) problems.push(blindError)
   for (const pos of SEATS) {
     if (!Number.isInteger(hand.stacks[pos]) || hand.stacks[pos] <= 0) problems.push(`Stack ${NAMES[pos]} muss eine positive ganze Zahl sein.`)
   }
-  try {
-    replay(hand)
-  } catch (e) {
-    problems.push((e as Error).message)
+  if (!blindError) {
+    try {
+      replay(hand)
+    } catch (e) {
+      problems.push((e as Error).message)
+    }
   }
   if (heroDecisionPoints(hand).length === 0) problems.push('Es gibt noch keine eigene Aktion, die man nachspielen könnte.')
   return problems

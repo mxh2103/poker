@@ -134,4 +134,34 @@ describe('manual hand replay', () => {
     expect(p.winnablePot).toBe(23) // 1 + 2 + 20 of UTG's 200
     expect(reviewFacts(p).needed).toBeCloseTo(20 / 43)
   })
+
+  it('enforces the acting order and valid blinds', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'BB',
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'BB', action: 'check' },
+        { street: 'preflop', position: 'UTG', action: 'call' },
+      ],
+    }
+    expect(() => replay(h)).toThrow(/Aktion 1: Big Blind ist hier nicht am Zug – zuerst ist UTG dran/)
+    // Folded players are skipped; postflop the small blind starts.
+    h.actions = [
+      { street: 'preflop', position: 'UTG', action: 'fold' },
+      { street: 'preflop', position: 'BTN', action: 'call' },
+      { street: 'preflop', position: 'SB', action: 'fold' },
+      { street: 'preflop', position: 'BB', action: 'check' },
+      { street: 'flop', position: 'BTN', action: 'check' },
+    ]
+    expect(() => replay(h)).toThrow(/Aktion 5: Button ist hier nicht am Zug – zuerst ist Big Blind dran/)
+    h.actions[4] = { street: 'flop', position: 'BB', action: 'check' }
+    expect(replay(h).street).toBe('flop')
+
+    h.blinds = { small: -1, big: 2 }
+    expect(handProblems(h)).toContain('Blinds müssen positive ganze Zahlen sein.')
+    expect(() => replay(h)).toThrow(/Blinds müssen/)
+    h.blinds = { small: 5, big: 2 }
+    expect(handProblems(h)).toContain('Der Small Blind darf nicht größer als der Big Blind sein.')
+  })
 })
