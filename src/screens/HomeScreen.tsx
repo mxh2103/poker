@@ -10,13 +10,14 @@ interface Props {
   onAcademy: () => void
   onDecisions: () => void
   onDuo?: () => void
+  duoPaused?: boolean
   onReview?: () => void
   onCardLab: () => void
 }
 
 const KIND_LABEL = { daily: 'Tagestraining', academy: 'Academy-Runde', decisions: 'Decision-Runde' } as const
 
-export function HomeScreen({ profile, saved, onDaily, onResume, onAcademy, onDecisions, onDuo, onReview, onCardLab }: Props) {
+export function HomeScreen({ profile, saved, onDaily, onResume, onAcademy, onDecisions, onDuo, duoPaused, onReview, onCardLab }: Props) {
   const topic = nextNewTopic(profile)
   const weak = weakGenerators(profile).length
   return (
@@ -59,6 +60,7 @@ export function HomeScreen({ profile, saved, onDaily, onResume, onAcademy, onDec
           <h2>{de.home.modules.duo.title}</h2>
           <p>{de.home.modules.duo.text}</p>
           {!onDuo && <span className="badge">{de.home.comingSoon}</span>}
+          {duoPaused && <span className="badge">pausiert – fortsetzen</span>}
         </button>
         <button type="button" className={`module ${onReview ? 'module--active' : ''}`} onClick={onReview} disabled={!onReview}>
           <h2>{de.home.modules.review.title}</h2>

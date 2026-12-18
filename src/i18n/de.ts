@@ -186,3 +186,21 @@ export const train = {
     history: 'Bisher',
   },
 } as const
+
+export const duo = {
+  title: 'Duo am Beamer',
+  progress: (i: number, n: number) => `Frage ${Math.min(i, n)} von ${n}`,
+  status: { waiting: 'wartet', answering: 'antwortet …', locked: 'hat festgelegt ✓' } as const,
+  agree: 'Ihr seid euch einig. Trotzdem: Erklärt euch kurz gegenseitig, warum – dann auflösen.',
+  disagree: 'Ihr seid unterschiedlicher Meinung! Diskutiert zuerst – die Lösung kommt erst danach.',
+  revisedLabel: 'Nach der Diskussion',
+  solution: 'Lösung',
+  projector: {
+    waiting: 'Verbunden. Die Frage erscheint hier, sobald es losgeht.',
+    notConnected: 'Noch nicht verbunden. Starte „Duo am Beamer“ im Laptop-Fenster.',
+    tip: 'Tipp: Dieses Fenster auf den Beamer ziehen und mit F11 (Mac: ⌃⌘F) auf Vollbild schalten.',
+    handover: 'Übergabe … gleich antwortet die nächste Person privat am Laptop.',
+    answering: (name: string) => `${name} antwortet privat am Laptop. Bitte nicht hinschauen.`,
+    finished: 'Geschafft! Die Auswertung steht im Laptop-Fenster.',
+  },
+} as const

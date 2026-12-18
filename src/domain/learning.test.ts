@@ -32,6 +32,14 @@ describe('progress bookkeeping', () => {
     expect(p.progress.history).toHaveLength(4)
   })
 
+  it('ignores the exact same answer recorded twice (e.g. a double click)', () => {
+    let p = newProfile('Anna')
+    const r = rec('compare-hands:1', 'incorrect', '2026-12-18T10:00:00.000Z')
+    p = recordAnswer(recordAnswer(p, r), r)
+    expect(p.progress.history).toHaveLength(1)
+    expect(p.progress.topics.handrangfolge!.answered).toBe(1)
+  })
+
   it('marks an exercise type as weak until it is answered right on the first try', () => {
     let p = newProfile('Ben')
     p = recordAnswer(p, rec('compare-hands:1', 'incorrect', '2026-12-18T10:00:00.000Z'))
