@@ -37,4 +37,4 @@ Nach dem ersten Aufruf funktioniert die App offline (Service Worker) und lässt 
 - ✅ Duo am Beamer: privates Laptop-Fenster + öffentliches Beamer-Fenster, Übergabe, Diskussion, getrennte Fortschritte, Fallback für gespiegelten Beamer
 - ✅ Session Review mit manueller Handeingabe, Nachspielen vor der eigenen Entscheidung und Übungen aus markierten Fehlern
 - ✅ Offline-fähig (Service Worker), Tastaturbedienung, Kontraste geprüft (axe, WCAG AA)
-- 🧪 PokerTH-`.pdb`-Import: experimentell, prüft nur das Dateiformat – wartet auf echte Exportdateien
+- PokerTH-Protokoll-Import (Beta): Text-Export des Webclients einfügen; jede Hand wird nachgespielt und gegen die Pots im Protokoll geprüft. Stacks stehen nicht drin und werden als „?“ gezeigt.

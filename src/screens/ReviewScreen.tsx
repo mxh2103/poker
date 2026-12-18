@@ -27,7 +27,8 @@ import type { AnswerRecord, Profile } from '../domain/profile'
 import type { AnswerValue, Confidence, PokerAction, QuestionPrompt } from '../domain/quiz'
 import { legalActions as legalFor } from '../domain/table'
 import { ACTION_LABELS, HAND_NAMES, train } from '../i18n/de'
-import { deleteHand, listHands, saveHand } from '../storage/hands'
+import { deleteHand, listHands, saveHand, saveImportedHands } from '../storage/hands'
+import { looksLikePokerThText, parsePokerThText, type PokerThImport as PokerThImportResult } from '../domain/import/pokerthText'
 import { ConfirmButton } from '../components/ConfirmButton'
 
 interface Props {
@@ -101,14 +102,16 @@ export function ReviewScreen({ profile, onRecord }: Props) {
               <li key={h.id}>
                 <strong>{cardsText(h.hole)}</strong>
                 <span className="muted">
-                  {h.hero} · {new Date(h.createdAt).toLocaleDateString('de-DE')} · {heroDecisionPoints(h).length} eigene Entscheidungen
+                  {h.names ? h.note : `${h.hero} · ${new Date(h.createdAt).toLocaleDateString('de-DE')}`} · {heroDecisionPoints(h).length} eigene Entscheidungen
                 </span>
                 <button type="button" className="btn btn--small" onClick={() => setView({ name: 'points', hand: h })}>
                   Nachspielen
                 </button>
-                <button type="button" className="btn btn--small btn--ghost" onClick={() => setView({ name: 'edit', hand: h })}>
-                  Bearbeiten
-                </button>
+                {!h.names && (
+                  <button type="button" className="btn btn--small btn--ghost" onClick={() => setView({ name: 'edit', hand: h })}>
+                    Bearbeiten
+                  </button>
+                )}
                 <ConfirmButton
                   label="Löschen"
                   question="Diese Hand wirklich löschen?"
@@ -124,7 +127,13 @@ export function ReviewScreen({ profile, onRecord }: Props) {
           </ul>
         </>
       )}
-      <PokerThSpike />
+      <PokerThImport
+        onImported={async (list) => {
+          const r = await saveImportedHands(profile.id, list)
+          setHands(await listHands(profile.id))
+          return `${r.saved} ${r.saved === 1 ? 'Hand' : 'Hände'} importiert${r.existing ? `, ${r.existing} waren schon da` : ''}.`
+        }}
+      />
     </section>
   )
 }
@@ -423,45 +432,119 @@ function HandReview({ hand, index, onRecord, onDone }: { hand: ManualHand; index
 }
 
 
-const MAX_PDB_BYTES = 50 * 1024 * 1024
+const MAX_LOG_BYTES = 5 * 1024 * 1024
 
 /**
- * PokerTH import – deliberately only a spike. Until a real export has been inspected,
- * the file is only checked locally for the SQLite header; nothing is parsed or imported.
+ * Import of the PokerTH text protocol ("PokerTH — Protokoll"). Every hand is
+ * replayed and checked against the pots in the log before it can be imported.
  */
-function PokerThSpike() {
+function PokerThImport({ onImported }: { onImported: (hands: ManualHand[]) => Promise<string> }) {
+  const [text, setText] = useState('')
+  const [parsed, setParsed] = useState<PokerThImportResult>()
+  const [chosen, setChosen] = useState<Set<number>>(new Set())
   const [result, setResult] = useState<string>()
+
+  function read(content: string) {
+    setResult(undefined)
+    if (!looksLikePokerThText(content)) {
+      setParsed(undefined)
+      setResult('Das sieht nicht wie ein PokerTH-Protokoll aus (es fehlt „PokerTH“ oder „══ Hand # …“). Es wurde nichts importiert.')
+      return
+    }
+    const r = parsePokerThText(content)
+    setParsed(r)
+    setChosen(new Set(r.hands.filter((h) => h.hand && h.heroDecisions > 0).map((h) => h.number)))
+  }
+
+  const importable = parsed?.hands.filter((h) => h.hand && h.heroDecisions > 0) ?? []
   return (
     <section className="experimental">
       <h2>
-        PokerTH-Import <span className="badge badge--warn">Experimentell</span>
+        PokerTH-Protokoll importieren <span className="badge">Beta</span>
       </h2>
       <p className="small">
-        PokerTH kann Spiele als <code>.pdb</code> exportieren. Wie diese Datei genau aufgebaut ist (und ob z. B. deine Karten nach einem Fold drinstehen), ist
-        noch nicht an einer echten Datei geprüft. Darum wird hier noch nichts importiert: Die App schaut nur lokal nach, ob es eine SQLite-Datei ist. Bis dahin:
-        Hände oben von Hand eintragen.
+        Im PokerTH-Webclient das Protokoll exportieren und hier einfügen oder als Datei wählen. Jede Hand wird nachgespielt und mit den Pots im Protokoll
+        abgeglichen; nur was exakt passt, wird übernommen. Stacks stehen nicht im Protokoll – sie werden als „?“ gezeigt (außer bei All-ins). Gegnerkarten
+        aus dem Showdown werden nicht übernommen. Geprüft mit einem echten Protokoll vom 18.12.2026; Tische mit 3 oder 4 Spielern.
       </p>
-      <label className="btn">
-        .pdb-Datei prüfen
-        <input
-          type="file"
-          accept=".pdb"
-          className="sr-only"
-          onChange={async (e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (!f) return
-            if (f.size > MAX_PDB_BYTES) return setResult(`„${f.name}“ ist größer als 50 MB – zu groß für einen Spiel-Export.`)
-            const head = new Uint8Array(await f.slice(0, 16).arrayBuffer())
-            const isSqlite = new TextDecoder().decode(head) === 'SQLite format 3\u0000'
-            setResult(
-              isSqlite
-                ? `„${f.name}“ (${Math.round(f.size / 1024)} KB) ist eine SQLite-Datenbank. Der Import ist noch nicht gebaut, weil das Format erst an echten Dateien geprüft werden muss. Es wurde nichts importiert.`
-                : `„${f.name}“ sieht nicht wie eine SQLite-Datenbank aus. Es wurde nichts importiert.`,
-            )
-          }}
-        />
+      <label className="stack wide">
+        Protokoll einfügen
+        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="PokerTH — Protokoll …" />
       </label>
+      <div className="row">
+        <button type="button" className="btn" disabled={!text.trim()} onClick={() => read(text)}>
+          Prüfen
+        </button>
+        <label className="btn btn--ghost">
+          Datei wählen
+          <input
+            type="file"
+            accept=".txt,.log,text/plain"
+            className="sr-only"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              if (f.size > MAX_LOG_BYTES) return setResult(`„${f.name}“ ist größer als 5 MB – zu groß für ein Protokoll.`)
+              const content = await f.text()
+              setText(content)
+              read(content)
+            }}
+          />
+        </label>
+      </div>
+      {parsed && (
+        <>
+          {parsed.problems.map((p) => (
+            <p key={p} className="error">
+              {p}
+            </p>
+          ))}
+          <p className="small">
+            {parsed.hero && <>Du bist „{parsed.hero}“. </>}
+            {parsed.hands.length} Hände gelesen, {importable.length} mit eigenen Entscheidungen importierbar.
+          </p>
+          <ul className="import-list">
+            {parsed.hands.map((h) => {
+              const ok = !!h.hand && h.heroDecisions > 0
+              return (
+                <li key={h.number}>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      disabled={!ok}
+                      checked={chosen.has(h.number)}
+                      onChange={(e) => {
+                        const next = new Set(chosen)
+                        if (e.target.checked) next.add(h.number)
+                        else next.delete(h.number)
+                        setChosen(next)
+                      }}
+                    />{' '}
+                    {h.summary}
+                  </label>
+                  {!h.hand && <span className="small error"> – nicht importierbar: {h.problems.join(' ')}</span>}
+                  {h.hand && h.heroDecisions === 0 && <span className="small muted"> – keine eigene Entscheidung</span>}
+                  {h.truncated && <span className="small muted"> (Protokoll endet hier)</span>}
+                </li>
+              )
+            })}
+          </ul>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={chosen.size === 0}
+            onClick={async () => {
+              const hands = parsed.hands.filter((h) => chosen.has(h.number) && h.hand).map((h) => h.hand!)
+              setResult(await onImported(hands))
+              setParsed(undefined)
+              setText('')
+            }}
+          >
+            {chosen.size === 1 ? '1 Hand importieren' : `${chosen.size} Hände importieren`}
+          </button>
+        </>
+      )}
       {result && <p className="note">{result}</p>}
     </section>
   )

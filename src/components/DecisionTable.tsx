@@ -51,7 +51,7 @@ export function DecisionTable({ table, hole, board = [], heroLabel = train.table
             </div>
             <div className="seat__chips">
               <span>
-                {t.stack}: <strong>{p.stack}</strong>
+                {t.stack}: <strong>{p.stackUnknown ? '?' : p.stack}</strong>
               </span>
               {p.committed > 0 && (
                 <span className="bet-chip">

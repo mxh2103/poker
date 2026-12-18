@@ -31,3 +31,20 @@ export async function deleteHand(profileId: string, id: string): Promise<void> {
   const all = await listHands(profileId)
   await set(KEY(profileId), all.filter((h) => h.id !== id), db())
 }
+
+/** Saves several imported hands at once; hands already stored (same id or same content) are skipped. */
+export async function saveImportedHands(profileId: string, hands: ManualHand[]): Promise<{ saved: number; existing: number }> {
+  const all = await listHands(profileId)
+  const seen = new Set(all.map((h) => h.id))
+  const prints = new Set(all.map(handFingerprint))
+  const fresh: ManualHand[] = []
+  for (const h of hands) {
+    const fp = handFingerprint(h)
+    if (seen.has(h.id) || prints.has(fp)) continue
+    seen.add(h.id)
+    prints.add(fp)
+    fresh.push(h)
+  }
+  if (fresh.length) await set(KEY(profileId), [...all, ...fresh], db())
+  return { saved: fresh.length, existing: hands.length - fresh.length }
+}
