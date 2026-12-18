@@ -117,4 +117,12 @@ describe('PokerTH text protocol (real export, 18.12.2026)', () => {
     const swapped = sample.replace('--- Turn [2♦] · Pot: 130 ---', '--- River [2♦] · Pot: 130 ---')
     expect(parsePokerThText(swapped, now).hands.find((x) => x.number === 5)!.problems.join(' ')).toMatch(/falscher Reihenfolge/)
   })
+
+  it('every logged amount (call, fold, check, all-in) must match the replay', () => {
+    const wrong = sample.replace('Meine Karten: 6♥ 3♦\nmxh: Call 20', 'Meine Karten: 6♥ 3♦\nmxh: Call 259')
+    expect(wrong).not.toBe(sample)
+    const h = parsePokerThText(wrong, now).hands.find((x) => x.number === 2)!
+    expect(h.hand).toBeUndefined()
+    expect(h.problems).toEqual(['Aktion 1 (mxh: call 259): nachgerechnet stehen danach 20 im Pot dieser Straße.'])
+  })
 })

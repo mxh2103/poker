@@ -253,6 +253,15 @@ function build(r: RawHand, hero: string, played: string | undefined, now: Date, 
         uncalledAt[i] = Math.max(0, said - me.committed - table.toCall)
       }
     }
+    // Every amount in the log ("Call 259", "Fold 10", "All-in 87") is the player's
+    // street total after the action; it has to match the replay exactly.
+    for (let i = 0; i < hand.actions.length; i++) {
+      const said = r.actions[i].amount
+      if (said === undefined || uncalledAt[i] !== undefined) continue
+      const after = replay(hand, i + 1).seats.find((x) => x.position === hand.actions[i].position)!
+      if (after.committed !== said)
+        problems.push(`Aktion ${i + 1} (${r.actions[i].name}: ${r.actions[i].action} ${said}): nachgerechnet stehen danach ${after.committed} im Pot dieser Straße.`)
+    }
     const uncalledBefore = (k: number) => uncalledAt.slice(0, k).reduce((x, y) => x + (y ?? 0), 0)
     const final = replay(hand)
     for (const s of r.streets) {
