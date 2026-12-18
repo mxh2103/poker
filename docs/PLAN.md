@@ -1,6 +1,6 @@
 # Fold & Feierabend – Plan, Datenmodell, Annahmen
 
-Stand: Schritt 4 „Session Review“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
+Stand: Schritt 5 „Polish & QA“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
 
 ## Plan in kleinen Schritten
 
