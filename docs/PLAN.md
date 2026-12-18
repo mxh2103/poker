@@ -1,14 +1,14 @@
 # Fold & Feierabend – Plan, Datenmodell, Annahmen
 
-Stand: Schritt 1 „Foundation“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
+Stand: Schritt 2 „Learning loop“ (18.12.2026). Grundlage: `Poker-Trainer-Requirements.md` v0.1.
 
 ## Plan in kleinen Schritten
 
 | # | Schritt | Inhalt | Status |
 |---|---------|--------|--------|
 | 1 | Foundation | App-Shell, zwei lokale Profile (IndexedDB), Export/Import/Reset, Kartenkomponenten, Seed-Deck, Hand-Evaluator, Mathe-Modul, Quiz-Schema mit „Lösung erst nach Lock“ | dieser PR |
-| 2 | Learning loop | Academy-Drills (Handrangfolge, Vergleich, beste 5 aus 7, Outs, Pot Odds), Decision Trainer mit kuratierten Szenarien, Hinweis + zweiter Versuch, Sicherheit/Begründung, Wiederholung mit neuen Karten, Abschlussansicht | als Nächstes |
-| 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | |
+| 2 | Learning loop | Academy-Drills (Handrangfolge, Vergleich, beste 5 aus 7, Outs, Pot Odds), Decision Trainer mit kuratierten Szenarien, Hinweis + zweiter Versuch, Sicherheit/Begründung, Wiederholung mit neuen Karten, Abschlussansicht | ✅ |
+| 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | als Nächstes |
 | 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | blockiert auf Beispieldatei |
 | 5 | Polish & QA | Handy + Beamer, Tastatur, Kontraste, Offline-Service-Worker, Regressionstests | |
 
@@ -23,6 +23,19 @@ Stand: Schritt 1 „Foundation“ (18.12.2026). Grundlage: `Poker-Trainer-Requir
 ### Hand-Evaluator
 
 Eigene, bewusst einfache Referenzimplementierung (5-Karten-Bewertung + alle 21 Teilmengen aus 7 Karten). Validiert gegen die unabhängige JS-Bibliothek `pokersolver` (nur als Test-Orakel, nicht im Bundle): 3.000 reproduzierbare Heads-up-Showdowns mit identischer Kategorie und identischen Gewinnern inkl. Split Pots. Geschwindigkeit spielt für einen Trainer keine Rolle; Lesbarkeit schon. PokerKit (Python) bleibt als spätere Referenz für Regelfragen, wird aber nicht eingebunden.
+
+## Learning loop (Schritt 2)
+
+- **Übungen = Generator + Seed** (`src/domain/exercises/`). Eine Übung wird nur als `{ gen, seed }` gespeichert und bei Bedarf deterministisch neu erzeugt; Lösungen werden nie gespeichert. Wiederholung = gleicher Generator, neuer Seed → neue Karten, neue Antwortreihenfolge.
+  - Generiert und objektiv geprüft (Evaluator/Mathe-Modul): Hand erkennen, Hände vergleichen (inkl. Split Pot), beste fünf aus sieben, Hände sortieren (Buttons statt Drag-and-drop), Outs zählen (per Enumeration), Trefferwahrscheinlichkeit, Pot Odds, „Lohnt sich der Call?“, Pot-Größe.
+  - Kuratiert (`banks.ts`): Regeln und Strategie-Heuristiken je Tagesthema. Strategie wird als „vertretbar/fragwürdig“ bewertet, mehrere Antworten können vertretbar sein.
+  - Decision Trainer (`decisions.ts`): 11 kuratierte Situationen am Vierertisch (Position, Value Bet, Draws mit/ohne Preis, unklare Range, unnötiger Call, Ergebnis-Bias). Alle Zahlen werden aus Tisch und Karten berechnet. Pro Seed werden die Farben umbenannt – gleiche Situation, andere Karten.
+- **Legale Aktionen** (`table.ts`): Check nur ohne offenen Einsatz, Call wird bei kurzem Stack zu All-in, kein Raise gegen All-in-Gegner, Mindest-Bet/-Raise vereinfacht.
+- **Ablauf einer Aufgabe**: antworten → optional Sicherheit (3 Stufen) und Begründung → festlegen → bei Fehler optionaler Denkanstoß + zweiter Versuch → Auflösung mit Warum, Rechenweg, Alternativen, Annahmen, Merksatz.
+- **Tagestraining** (`learning.ts`): Kurz-Wiederholung (zuletzt falsch beantwortete Übungstypen + fällige Themen) → neues Thema (nächstes ungeübtes aus dem 14-Tage-Plan) → 3 Entscheidungen → Rückblick mit Wissenslücken, Wiederholungsthemen und konkreter nächster Übung. Kein Timer.
+- **Wiederholungsabstände**: falsch im ersten Versuch → sofort wieder fällig; richtig in Folge → 1, 2, 4, 7, 14 Tage.
+- **Pause/Fortsetzen**: Der laufende Plan wird nach jeder Aufgabe in IndexedDB gesichert (nur Referenzen und Ergebnisse). Profil löschen bzw. „Alle Daten zurücksetzen“ entfernt ihn mit.
+- Keine Änderung am gespeicherten Profilformat (`schemaVersion` bleibt 1); `mistakeTag` enthält den Übungstyp.
 
 ## Datenmodell
 

@@ -9,7 +9,7 @@ Plan, Datenmodell und offene Annahmen: [docs/PLAN.md](docs/PLAN.md).
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # Vitest: Evaluator, Mathe, Quiz-Schema, Profil-Speicher
+npm test           # Vitest: Evaluator, Mathe, Übungen, Lernlogik, UI-Leak-Tests, Speicher
 npm run typecheck
 npm run lint
 npm run build
@@ -21,4 +21,5 @@ npm run build
 - ✅ Kartenkomponenten, reproduzierbares 52er-Deck per Seed
 - ✅ Hand-Evaluator (gegen `pokersolver` validiert) und Wahrscheinlichkeits-/Pot-Odds-Modul
 - ✅ Quiz-Datenschema: Lösung nur über eine verbindlich abgegebene Antwort
-- ⏳ Academy, Decision Trainer, Duo, Session Review (PokerTH-Import experimentell, wartet auf echte Exportdateien)
+- ✅ Academy (alle 14 Tagesthemen), Decision Trainer (11 Situationen), Tagestraining mit Wiederholung, Pause/Fortsetzen und Rückblick
+- ⏳ Duo, Session Review (PokerTH-Import experimentell, wartet auf echte Exportdateien)

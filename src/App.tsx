@@ -1,20 +1,47 @@
 import type { CSSProperties } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { planSession, type SessionPlan, type SessionState } from './domain/learning'
 import { de } from './i18n/de'
+import { AcademyScreen } from './screens/AcademyScreen'
 import { CardLabScreen } from './screens/CardLabScreen'
+import { DecisionsScreen } from './screens/DecisionsScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { TrainingScreen } from './screens/TrainingScreen'
+import { loadSession, saveSession } from './storage/sessions'
 import { useProfiles } from './storage/useProfiles'
 
-type Screen = 'home' | 'profiles' | 'cards' | 'settings'
+type Screen = 'home' | 'profiles' | 'cards' | 'settings' | 'academy' | 'decisions' | 'training'
 
 export default function App() {
   const profiles = useProfiles()
   const [screen, setScreen] = useState<Screen>('home')
+  const [training, setTraining] = useState<SessionState>()
+  const [saved, setSaved] = useState<{ profileId: string; state?: SessionState }>()
   const active = profiles.active
   // Without an active profile there is only one sensible place to be.
   const current: Screen = !active && screen !== 'settings' ? 'profiles' : screen
+
+  const activeId = active?.id
+  useEffect(() => {
+    if (!activeId || screen !== 'home') return
+    let cancelled = false
+    loadSession(activeId)
+      .then((state) => !cancelled && setSaved({ profileId: activeId, state }))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activeId, screen])
+
+  function start(plan: SessionPlan) {
+    if (!active) return
+    const state: SessionState = { plan, results: [] }
+    saveSession(active.id, state).catch(() => {})
+    setTraining(state)
+    setScreen('training')
+  }
 
   return (
     <div className="app">
@@ -58,10 +85,38 @@ export default function App() {
           <SettingsScreen state={profiles} />
         ) : current === 'cards' ? (
           <CardLabScreen />
+        ) : !active ? null : current === 'academy' ? (
+          <AcademyScreen profile={active} onStart={start} />
+        ) : current === 'decisions' ? (
+          <DecisionsScreen profile={active} onStart={start} />
+        ) : current === 'training' && training ? (
+          <TrainingScreen
+            key={training.plan.id}
+            profile={active}
+            initial={training}
+            onRecord={(r) => {
+              profiles.record(active.id, r).catch(() => {})
+            }}
+            onExit={() => setScreen('home')}
+            onStart={start}
+          />
         ) : (
-          active && <HomeScreen profile={active} onCardLab={() => setScreen('cards')} />
+          <HomeScreen
+            profile={active}
+            saved={saved?.profileId === active.id ? saved.state : undefined}
+            onDaily={() => start(planSession(active))}
+            onResume={() => {
+              if (saved?.state) {
+                setTraining(saved.state)
+                setScreen('training')
+              }
+            }}
+            onAcademy={() => setScreen('academy')}
+            onDecisions={() => setScreen('decisions')}
+            onCardLab={() => setScreen('cards')}
+          />
         )}
-        {current !== 'home' && active && (
+        {current !== 'home' && current !== 'training' && active && (
           <button type="button" className="btn btn--ghost back" onClick={() => setScreen('home')}>
             ← {de.nav.back}
           </button>
