@@ -24,7 +24,7 @@ npm run build
 npm run preview    # http://localhost:4173
 ```
 
-Später aktualisieren: im Ordner `git pull`, dann `npm install` und neu starten. Die Daten (Profile, Fortschritt, Hände) liegen im Browser und bleiben erhalten – solange dieselbe Adresse (Port) und derselbe Browser benutzt werden.
+Später aktualisieren: im Ordner `git pull` und `npm install`; für die fertige Version danach auch `npm run build`, dann `npm run preview` neu starten (sonst läuft weiter die alte Version). Die Daten (Profile, Fortschritt, Hände) liegen im Browser und bleiben erhalten – solange dieselbe Adresse (Port) und derselbe Browser benutzt werden.
 
 ## Entwickeln
 
