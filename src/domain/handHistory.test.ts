@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { cards } from './cards'
+import { HandCategory } from './evaluator'
+import { decisionPoint, emptyHand, handFingerprint, handProblems, heroDecisionPoints, replay, reviewFacts, suggestedMistakes, type ManualHand } from './handHistory'
+
+function drawHand(): ManualHand {
+  return {
+    ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+    hero: 'BB',
+    hole: cards('9h 8h'),
+    board: [...cards('Ah Kc 4h 2s'), null],
+    actions: [
+      { street: 'preflop', position: 'UTG', action: 'fold' },
+      { street: 'preflop', position: 'BTN', action: 'raise', amount: 6 },
+      { street: 'preflop', position: 'SB', action: 'fold' },
+      { street: 'preflop', position: 'BB', action: 'call' },
+      { street: 'flop', position: 'BB', action: 'check' },
+      { street: 'flop', position: 'BTN', action: 'bet', amount: 10 },
+      { street: 'flop', position: 'BB', action: 'call' },
+      { street: 'turn', position: 'BB', action: 'check' },
+      { street: 'turn', position: 'BTN', action: 'bet', amount: 40 },
+      { street: 'turn', position: 'BB', action: 'call' },
+    ],
+  }
+}
+
+describe('manual hand replay', () => {
+  it('tracks pot, stacks and streets', () => {
+    const s = replay(drawHand())
+    // 1 (SB dead) + 6 + 6 + 10 + 10 + 40 + 40
+    expect(s.pot).toBe(113)
+    expect(s.street).toBe('turn')
+    expect(s.seats.find((x) => x.position === 'BB')!.stack).toBe(200 - 56)
+  })
+
+  it('rejects illegal actions with the step number', () => {
+    const h = drawHand()
+    h.actions[4] = { street: 'flop', position: 'BB', action: 'call' } // nothing to call
+    expect(() => replay(h)).toThrow(/Aktion 5/)
+    const h2 = drawHand()
+    h2.actions[1] = { street: 'preflop', position: 'BTN', action: 'raise', amount: 3 }
+    expect(() => replay(h2)).toThrow(/mindestens auf 4/)
+  })
+
+  it('pauses right before the hero decision and hides what happened later', () => {
+    const h = drawHand()
+    const points = heroDecisionPoints(h)
+    expect(points).toEqual([3, 4, 6, 7, 9])
+    const p = decisionPoint(h, 9)
+    expect(p.table.toCall).toBe(40)
+    expect(p.table.pot).toBe(73)
+    expect(p.board).toHaveLength(4)
+    expect(p.table.history?.join(' ')).not.toContain('BB (du) callt 40')
+    expect(p.actual).toEqual({ street: 'turn', position: 'BB', action: 'call' })
+  })
+
+  it('first action on a new street starts with nothing committed', () => {
+    const p = decisionPoint(drawHand(), 4)
+    expect(p.table.street).toBe('flop')
+    expect(p.table.toCall).toBe(0)
+    expect(p.table.players.every((pl) => pl.committed === 0)).toBe(true)
+    expect(p.board).toHaveLength(3)
+  })
+
+  it('computes objective facts and flags a clearly overpriced draw call', () => {
+    const p = decisionPoint(drawHand(), 9)
+    const f = reviewFacts(p)
+    expect(f.category).toBe(HandCategory.HighCard)
+    expect(f.outs).toBe(9)
+    expect(f.hit).toBeCloseTo(9 / 46, 5)
+    expect(f.needed).toBeCloseTo(40 / 113, 5)
+    expect(suggestedMistakes(p, f)).toEqual(['pot-odds'])
+  })
+
+  it('treats unknown board cards as unknown instead of guessing', () => {
+    const h = drawHand()
+    h.board = [null, null, null, null, null]
+    const f = reviewFacts(decisionPoint(h, 9))
+    expect(f.unknownBoard).toBe(true)
+    expect(f.category).toBeUndefined()
+    expect(f.outs).toBeUndefined()
+    expect(f.needed).toBeDefined()
+  })
+
+  it('validates cards and detects duplicates by content', () => {
+    const h = drawHand()
+    expect(handProblems(h)).toEqual([])
+    const dup = { ...h, board: [...cards('9h Kc 4h 2s'), null] }
+    expect(handProblems(dup).join()).toMatch(/Doppelte Karte/)
+    const copy = { ...h, id: 'other', createdAt: 'later' }
+    expect(handFingerprint(copy)).toBe(handFingerprint(h))
+  })
+})

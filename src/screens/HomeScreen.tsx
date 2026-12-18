@@ -65,7 +65,7 @@ export function HomeScreen({ profile, saved, onDaily, onResume, onAcademy, onDec
         <button type="button" className={`module ${onReview ? 'module--active' : ''}`} onClick={onReview} disabled={!onReview}>
           <h2>{de.home.modules.review.title}</h2>
           <p>{de.home.modules.review.text}</p>
-          <span className="badge">{onReview ? de.home.experimental : de.home.comingSoon}</span>
+          {!onReview && <span className="badge">{de.home.comingSoon}</span>}
         </button>
       </div>
       <button type="button" className="btn btn--ghost" onClick={onCardLab}>
