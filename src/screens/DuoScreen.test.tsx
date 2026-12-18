@@ -49,8 +49,11 @@ describe('DuoScreen ↔ projector channel', () => {
     await tick()
     expect(JSON.stringify(seen)).toContain('GEHEIME-BEGRUENDUNG')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Auflösen' }))
+    const reveal = screen.getByRole('button', { name: 'Auflösen' })
+    fireEvent.click(reveal)
+    fireEvent.click(reveal) // double click must not record twice
     await tick()
+    expect(onRecord).toHaveBeenCalledTimes(2)
     // Each person's answer goes to their own profile.
     expect((onRecord.mock.calls as unknown as [string][]).map(([id]) => id).sort()).toEqual([anna.id, ben.id].sort())
     projector.close()

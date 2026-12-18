@@ -46,6 +46,7 @@ export function DuoScreen({ profiles, initial, onRecord, onExit }: Props) {
   const publicState = useMemo(() => (state ? toPublicState(state, question) : null), [state, question])
   const publicRef = useRef<ReturnType<typeof toPublicState> | null>(null)
   const channel = useRef<ReturnType<typeof openDuoChannel>>(undefined)
+  const revealedIndex = useRef<number>(undefined)
 
   useEffect(() => {
     const ch = openDuoChannel((m) => {
@@ -135,9 +136,12 @@ export function DuoScreen({ profiles, initial, onRecord, onExit }: Props) {
           state={state}
           question={question}
           onRevise={(p, a) => update(reviseAnswer(state, p, a))}
-          onReveal={async () => {
-            await recordBoth(state, question, onRecord)
+          onReveal={() => {
+            // Guard against double clicks: one reveal per exercise (recording is idempotent as well).
+            if (revealedIndex.current === state.index) return
+            revealedIndex.current = state.index
             update(revealSolution(state))
+            recordBoth(state, question, onRecord).catch(() => {})
           }}
           onNext={() => update(nextItem(state))}
         />

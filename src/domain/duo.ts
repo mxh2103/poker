@@ -1,3 +1,4 @@
+import { cardIndex } from './cards'
 import { isPositive } from './learning'
 import type { Profile } from './profile'
 import { reveal, type Verdict, type AnswerValue, type Confidence, type Feedback, type Question, type QuestionPrompt } from './quiz'
@@ -119,7 +120,13 @@ export function nextItem(s: DuoState): DuoState {
 
 /** Do the two original answers say the same thing? */
 export function sameDecision(a: AnswerValue, b: AnswerValue): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+  return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b))
+}
+
+/** Card picks are sets (click order does not matter); orderings stay ordered. */
+function normalize(a: AnswerValue): AnswerValue {
+  if (a.kind !== 'pick-cards') return a
+  return { kind: 'pick-cards', cards: [...a.cards].sort((x, y) => cardIndex(x) - cardIndex(y)) }
 }
 
 export function feedbackFor(question: Question, s: DuoState, player: 0 | 1, which: 'answers' | 'revised'): Feedback | undefined {

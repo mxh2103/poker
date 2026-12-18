@@ -21,8 +21,16 @@ function firstAttempts(history: AnswerRecord[]): AnswerRecord[] {
   return history.filter((r) => r.attempt === 1)
 }
 
-/** Appends an answer and updates topic statistics and the next review date. */
+/** Appends an answer and updates topic statistics and the next review date. Recording the same answer twice is a no-op. */
 export function recordAnswer(profile: Profile, record: AnswerRecord): Profile {
+  // Idempotent: the same lock (question, attempt, time) is never counted twice, e.g. after a double click.
+  if (
+    profile.progress.history.some(
+      (r) => r.questionId === record.questionId && r.attempt === record.attempt && r.answeredAt === record.answeredAt && r.mode === record.mode,
+    )
+  ) {
+    return profile
+  }
   const history = [...profile.progress.history, record]
   const prev: TopicStats | undefined = profile.progress.topics[record.topic]
   let stats: TopicStats

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lockAnswer, newDuoState, nextItem, revealSolution, reviseAnswer, startAnswer, toPublicState, type DuoAnswer } from './duo'
+import { lockAnswer, newDuoState, nextItem, revealSolution, reviseAnswer, sameDecision, startAnswer, toPublicState, type DuoAnswer } from './duo'
 import { createQuestion } from './exercises'
 import { newProfile } from './profile'
 
@@ -67,5 +67,13 @@ describe('Duo state machine and the public/private boundary', () => {
     expect(s.turn).toBe(1)
     expect(s.phase).toBe('handover')
     expect(() => newDuoState([anna, anna], refs, 'extended', 'x')).toThrow()
+  })
+
+  it('treats the same picked cards in a different click order as agreement', () => {
+    const c = createQuestion({ gen: 'best-five', seed: 4 })
+    if (c.prompt.kind !== 'pick-cards') throw new Error('kind')
+    const five = c.prompt.from.slice(0, 5)
+    expect(sameDecision({ kind: 'pick-cards', cards: five }, { kind: 'pick-cards', cards: [...five].reverse() })).toBe(true)
+    expect(sameDecision({ kind: 'order', itemIds: ['a', 'b'] }, { kind: 'order', itemIds: ['b', 'a'] })).toBe(false)
   })
 })
