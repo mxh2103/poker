@@ -1,4 +1,4 @@
-import { card, type Card } from '../cards'
+import { assertUniqueCards, card, type Card } from '../cards'
 import { replay, tableBefore, heroDecisionPoints, type HandAction, type ManualHand, type Position, type Street } from '../handHistory'
 import { legalActions } from '../table'
 
@@ -180,6 +180,9 @@ function build(r: RawHand, hero: string, played: string | undefined, now: Date, 
     hole = parseCards(r.hole!)
     const shown = r.streets.flatMap((s) => parseCards(s.cards))
     shown.slice(0, 5).forEach((c, i) => (board[i] = c))
+    if (hole.length !== 2) throw new Error(`Deine Karten „${r.hole}“ sind keine zwei Karten.`)
+    if (shown.length > 5) throw new Error('Mehr als fünf Boardkarten.')
+    assertUniqueCards([...hole, ...shown])
   } catch (e) {
     problems.push((e as Error).message)
     return result()

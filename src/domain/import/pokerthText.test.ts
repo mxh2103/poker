@@ -99,4 +99,13 @@ describe('PokerTH text protocol (real export, 18.12.2026)', () => {
     expect(looksLikePokerThText('Hallo Welt')).toBe(false)
     expect(parsePokerThText('══ Hand # 1 — Blinds 10/20 ══').problems).toContain('Kopfzeile „Tisch von …“ fehlt – unklar, welcher Spieler du bist.')
   })
+
+  it('rejects duplicate or malformed cards instead of saving a hand that cannot be reviewed', () => {
+    const dup = sample.replace('Meine Karten: J♠ 10♦', 'Meine Karten: Q♦ 10♦')
+    const h = parsePokerThText(dup, now).hands.find((x) => x.number === 5)!
+    expect(h.hand).toBeUndefined()
+    expect(h.problems.join(' ')).toMatch(/Doppelte Karte/)
+    const one = sample.replace('Meine Karten: J♠ 10♦', 'Meine Karten: J♠')
+    expect(parsePokerThText(one, now).hands.find((x) => x.number === 5)!.problems.join(' ')).toMatch(/keine zwei Karten/)
+  })
 })
