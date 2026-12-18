@@ -356,7 +356,8 @@ function HandReview({ hand, index, onRecord, onDone }: { hand: ManualHand; index
               <>
                 <dt>Benötigte Equity</dt>
                 <dd>
-                  {point.table.toCall} / ({point.table.pot} + {point.table.toCall}) ≈ {pct(facts.needed)} (vereinfacht, ohne spätere Einsätze)
+                  {point.table.toCall} / ({point.winnablePot} + {point.table.toCall}) ≈ {pct(facts.needed)} (vereinfacht, ohne spätere Einsätze)
+                  {point.winnablePot < point.table.pot && ` – nur ${point.winnablePot} des Pots kannst du gewinnen, der Rest übersteigt deinen Stack`}
                 </dd>
               </>
             )}

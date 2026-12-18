@@ -90,4 +90,48 @@ describe('manual hand replay', () => {
     const copy = { ...h, id: 'other', createdAt: 'later' }
     expect(handFingerprint(copy)).toBe(handFingerprint(h))
   })
+
+  it('rejects a new street while players still owe a response to a bet', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'BTN',
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'UTG', action: 'raise', amount: 6 },
+        { street: 'flop', position: 'BTN', action: 'check' },
+      ],
+    }
+    expect(() => replay(h)).toThrow(/Aktion 2: Die Setzrunde \(preflop\) ist noch nicht fertig: Button, Small Blind, Big Blind/)
+    // The big blind keeps the option even when everyone just calls.
+    h.actions = [
+      { street: 'preflop', position: 'UTG', action: 'call' },
+      { street: 'preflop', position: 'BTN', action: 'call' },
+      { street: 'preflop', position: 'SB', action: 'call' },
+      { street: 'flop', position: 'SB', action: 'check' },
+    ]
+    expect(() => replay(h)).toThrow(/Big Blind muss noch handeln/)
+    h.actions.splice(3, 0, { street: 'preflop', position: 'BB', action: 'check' })
+    expect(replay(h).street).toBe('flop')
+    // Acting twice without a new bet is not allowed either.
+    h.actions.push({ street: 'flop', position: 'SB', action: 'check' })
+    expect(() => replay(h)).toThrow(/Small Blind ist hier nicht am Zug/)
+  })
+
+  it('needed equity only counts the pot the hero can actually win', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'BTN',
+      stacks: { BTN: 20, SB: 200, BB: 200, UTG: 200 },
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'UTG', action: 'all-in' },
+        { street: 'preflop', position: 'BTN', action: 'call' },
+      ],
+    }
+    const p = decisionPoint(h, 1)
+    expect(p.table.toCall).toBe(20)
+    expect(p.table.pot).toBe(203)
+    expect(p.winnablePot).toBe(23) // 1 + 2 + 20 of UTG's 200
+    expect(reviewFacts(p).needed).toBeCloseTo(20 / 43)
+  })
 })

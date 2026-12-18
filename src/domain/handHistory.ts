@@ -62,6 +62,8 @@ interface Seat {
   position: Position
   stack: number
   committed: number
+  /** Everything this player has put in during the whole hand. */
+  invested: number
   folded: boolean
 }
 
@@ -117,13 +119,25 @@ export class ReplayError extends Error {
  * (wrong street order, check facing a bet, too small raise, more chips than the stack …).
  */
 export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayState {
-  const seats: Seat[] = SEATS.map((position) => ({ position, stack: hand.stacks[position], committed: 0, folded: false }))
+  const seats: Seat[] = SEATS.map((position) => ({ position, stack: hand.stacks[position], committed: 0, invested: 0, folded: false }))
   const post = (pos: Position, amount: number) => {
     const s = seats[SEATS.indexOf(pos)]
     const put = Math.min(amount, s.stack)
     s.stack -= put
     s.committed += put
+    s.invested += put
     return put
+  }
+  /** Players who still have to act in the current betting round. */
+  let pending = new Set<Position>(seats.filter((s) => s.stack > 0).map((s) => s.position))
+  const stillToAct = () => {
+    const live = seats.filter((s) => !s.folded)
+    if (live.length < 2) return []
+    const bet = Math.max(0, ...seats.map((s) => s.committed))
+    const canAct = live.filter((s) => s.stack > 0)
+    // Nobody left to bet against: only an open call still has to be answered.
+    if (canAct.length < 2) return canAct.filter((s) => s.committed < bet)
+    return canAct.filter((s) => pending.has(s.position) || s.committed < bet)
   }
   let pot = post('SB', hand.blinds.small) + post('BB', hand.blinds.big)
   const history = [`Blinds ${hand.blinds.small}/${hand.blinds.big}.`]
@@ -132,14 +146,22 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
   for (let i = 0; i < upTo; i++) {
     const a = hand.actions[i]
     if (STREETS.indexOf(a.street) < STREETS.indexOf(street)) throw new ReplayError(i, 'Straße liegt vor der vorherigen Aktion.')
+    if (seats.filter((s) => !s.folded).length < 2) throw new ReplayError(i, 'Die Hand ist schon vorbei – alle anderen haben gefoldet.')
     if (a.street !== street) {
+      const open = stillToAct()
+      if (open.length) throw new ReplayError(i, `Die Setzrunde (${street}) ist noch nicht fertig: ${open.map((s) => NAMES[s.position]).join(', ')} muss noch handeln.`)
+      if (STREETS.indexOf(a.street) !== STREETS.indexOf(street) + 1 && seats.filter((s) => !s.folded && s.stack > 0).length >= 2)
+        throw new ReplayError(i, 'Eine Straße wurde übersprungen.')
       street = a.street
+      pending = new Set(seats.filter((s) => !s.folded && s.stack > 0).map((s) => s.position))
       for (const s of seats) s.committed = 0
       const shown = hand.board.slice(0, BOARD_COUNT[street])
       history.push(`${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}${shown.every(Boolean) ? '' : ' (Karten teilweise unbekannt)'}: Pot ${pot}.`)
     }
     const seat = seats[SEATS.indexOf(a.position)]
     if (seat.folded) throw new ReplayError(i, `${NAMES[a.position]} hat schon gefoldet.`)
+    if (!stillToAct().includes(seat)) throw new ReplayError(i, `${NAMES[a.position]} ist hier nicht am Zug.`)
+    const betBefore = Math.max(0, ...seats.map((s) => s.committed))
     const table = snapshotFor({ street, seats, pot, history }, hand, a.position)
     const legal = legalActions(table)
     if (!legal.includes(a.action)) throw new ReplayError(i, `${NAMES[a.position]} kann hier nicht „${a.action}“ (erlaubt: ${legal.join(', ') || 'nichts'}).`)
@@ -154,6 +176,9 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
       put = post(a.position, a.amount - seat.committed)
     }
     pot += put
+    pending.delete(a.position)
+    // A bet or raise reopens the action for everyone else still in the hand.
+    if (seat.committed > betBefore) pending = new Set(seats.filter((s) => !s.folded && s.stack > 0 && s !== seat).map((s) => s.position))
     history.push(`${NAMES[a.position]}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
   }
   return { street, seats, pot, history }
@@ -171,6 +196,11 @@ export interface DecisionPoint {
   board: (Card | null)[]
   /** What the hero actually did – hidden until the new answer is locked. */
   actual: HandAction
+  /**
+   * The part of the pot the hero can actually win by calling: chips beyond the
+   * hero's stack (unmatched excess, side pots) are left out.
+   */
+  winnablePot: number
 }
 
 export function decisionPoint(hand: ManualHand, index: number): DecisionPoint {
@@ -181,8 +211,13 @@ export function decisionPoint(hand: ManualHand, index: number): DecisionPoint {
   const street = actual.street
   const visible = { ...state, street, seats: state.street === street ? state.seats : state.seats.map((s) => ({ ...s, committed: 0 })) }
   if (state.street !== street) visible.history = [...state.history, `${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}: Pot ${state.pot}.`]
+  const table = snapshotFor(visible, hand, hand.hero)
+  const heroSeat = state.seats[SEATS.indexOf(hand.hero)]
+  const cap = heroSeat.invested + table.toCall
+  const winnablePot = state.seats.reduce((sum, s) => sum + (s === heroSeat ? s.invested : Math.min(s.invested, cap)), 0)
   return {
-    table: snapshotFor(visible, hand, hand.hero),
+    table,
+    winnablePot,
     hole: hand.hole,
     board: hand.board.slice(0, BOARD_COUNT[street]),
     actual,
@@ -204,7 +239,7 @@ export interface ReviewFacts {
 export function reviewFacts(p: DecisionPoint): ReviewFacts {
   const unknownBoard = p.board.some((c) => c === null) || p.hole.length !== 2
   const facts: ReviewFacts = { unknownBoard }
-  if (p.table.toCall > 0) facts.needed = requiredEquity(p.table.pot, p.table.toCall)
+  if (p.table.toCall > 0) facts.needed = requiredEquity(p.winnablePot, p.table.toCall)
   if (unknownBoard) return facts
   const board = p.board as Card[]
   if (board.length >= 3) {
