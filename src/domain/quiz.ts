@@ -74,7 +74,7 @@ export type AnswerValue =
 export interface QuestionSolution {
   /** Objective: exactly the correct answer. Strategy: all defensible answers. */
   accepted: AnswerValue[]
-  /** Tolerance for numeric answers (absolute, in the prompt's unit). */
+  /** Tolerance for numeric answers and bet sizes (absolute, in the prompt's unit / chips). */
   tolerance?: number
   /** Optional nudge shown after a wrong first attempt, before the explanation. */
   hint?: string
@@ -122,7 +122,12 @@ function sameAnswer(a: AnswerValue, b: AnswerValue, tolerance = 0): boolean {
       return key(a.cards) === key(b.cards)
     }
     case 'decision':
-      return b.kind === a.kind && a.action === b.action
+      // `a` is the accepted answer: if it specifies a size, the given size must match (within tolerance).
+      return (
+        b.kind === a.kind &&
+        a.action === b.action &&
+        (a.amount === undefined || (b.amount !== undefined && Math.abs(a.amount - b.amount) <= tolerance))
+      )
   }
 }
 

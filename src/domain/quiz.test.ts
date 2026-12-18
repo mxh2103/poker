@@ -55,6 +55,22 @@ describe('reveal', () => {
     expect(reveal(strategy, lock('q2', { kind: 'single-choice', optionId: 'fold' })).verdict).toBe('questionable')
   })
 
+  it('checks bet size only when the solution specifies one', () => {
+    const table = { players: [], heroSeat: 0, blinds: { small: 1, big: 2 }, pot: 100, toCall: 0 }
+    const sized: Question = {
+      prompt: { id: 'q3', topic: 'value-bluff', grading: 'objective', kind: 'decision', text: '?', legalActions: ['check', 'bet'], table },
+      solution: { accepted: [{ kind: 'decision', action: 'bet', amount: 50 }], tolerance: 5, explanation: '…' },
+    }
+    const bet = (amount?: number) => reveal(sized, lock('q3', { kind: 'decision', action: 'bet', amount })).verdict
+    expect(bet(50)).toBe('correct')
+    expect(bet(54)).toBe('correct')
+    expect(bet(5000)).toBe('incorrect')
+    expect(bet(undefined)).toBe('incorrect')
+
+    const actionOnly: Question = { ...sized, solution: { accepted: [{ kind: 'decision', action: 'bet' }], explanation: '…' } }
+    expect(reveal(actionOnly, lock('q3', { kind: 'decision', action: 'bet', amount: 5000 })).verdict).toBe('correct')
+  })
+
   it('refuses to reveal with an answer for another question', () => {
     expect(() => reveal(objective, lock('q2', { kind: 'numeric', value: 14 }))).toThrow()
   })
