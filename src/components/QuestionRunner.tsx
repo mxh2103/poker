@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { parseQuestionId } from '../domain/exercises'
 import { isPositive, type ItemResult } from '../domain/learning'
 import type { AnswerRecord } from '../domain/profile'
@@ -43,6 +43,13 @@ export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, o
   const [second, setSecond] = useState<Attempt>()
   const [hint, setHint] = useState(false)
   const [inputKey, setInputKey] = useState(0)
+  const top = useRef<HTMLElement>(null)
+
+  // New exercise: start at the top and move keyboard/screen-reader focus to it.
+  useEffect(() => {
+    top.current?.focus({ preventScroll: true })
+    top.current?.scrollIntoView?.({ block: 'start' })
+  }, [prompt.id])
 
   function lock() {
     if (!value) return
@@ -103,7 +110,7 @@ export function QuestionRunner({ question, profileId, mode = 'solo', onRecord, o
   }
 
   return (
-    <article className="question">
+    <article className="question" ref={top} tabIndex={-1} aria-label="Aufgabe">
       <PromptView prompt={prompt} />
 
       {phase === 'answer' && (
