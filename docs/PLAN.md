@@ -8,8 +8,8 @@ Stand: Schritt 2 „Learning loop“ (18.12.2026). Grundlage: `Poker-Trainer-Req
 |---|---------|--------|--------|
 | 1 | Foundation | App-Shell, zwei lokale Profile (IndexedDB), Export/Import/Reset, Kartenkomponenten, Seed-Deck, Hand-Evaluator, Mathe-Modul, Quiz-Schema mit „Lösung erst nach Lock“ | dieser PR |
 | 2 | Learning loop | Academy-Drills (Handrangfolge, Vergleich, beste 5 aus 7, Outs, Pot Odds), Decision Trainer mit kuratierten Szenarien, Hinweis + zweiter Versuch, Sicherheit/Begründung, Wiederholung mit neuen Karten, Abschlussansicht | ✅ |
-| 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | als Nächstes |
-| 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | blockiert auf Beispieldatei |
+| 3 | Duo | privates Eingabefenster + öffentliches Beamer-Fenster, neutrale Übergabe, Diskussion vor Auflösung, getrennte Fortschritte | ✅ |
+| 4 | Session Review | Spike mit echten PokerTH-`.pdb`-Dateien, erst danach Parser; manuelle Handeingabe als Fallback | als Nächstes (Import blockiert auf Beispieldatei) |
 | 5 | Polish & QA | Handy + Beamer, Tastatur, Kontraste, Offline-Service-Worker, Regressionstests | |
 
 ## Architektur
@@ -36,6 +36,15 @@ Eigene, bewusst einfache Referenzimplementierung (5-Karten-Bewertung + alle 21 T
 - **Wiederholungsabstände**: falsch im ersten Versuch → sofort wieder fällig; richtig in Folge → 1, 2, 4, 7, 14 Tage.
 - **Pause/Fortsetzen**: Der laufende Plan wird nach jeder Aufgabe in IndexedDB gesichert (nur Referenzen und Ergebnisse). Profil löschen bzw. „Alle Daten zurücksetzen“ entfernt ihn mit.
 - Keine Änderung am gespeicherten Profilformat (`schemaVersion` bleibt 1); `mistakeTag` enthält den Übungstyp.
+
+## Duo & Beamer (Schritt 3)
+
+- **Zwei Fenster, ein Rechner.** Das Laptop-Fenster (privat) hält den kompletten Duo-Zustand (`src/domain/duo.ts`, gespeichert unter `duo:current`). Das Beamer-Fenster (`#/beamer`) liest weder Profile noch Speicher; es rendert nur, was über `BroadcastChannel` kommt.
+- **Grenze öffentlich/privat:** Über den Kanal geht ausschließlich `toPublicState()`. Die Funktion baut jedes Feld einzeln: Vor beiden Locks enthält sie nur Frage, Fortschritt und „wartet / antwortet … / hat festgelegt“. Antworten, Sicherheit und Begründung erst nach dem zweiten Lock, die Lösung erst nach „Auflösen“. Getestet auf Zustands- und auf Kanalebene.
+- **Ablauf:** neutrale Übergabe → A antwortet privat → neutrale Übergabe → B antwortet privat → beide Antworten sichtbar, bei Uneinigkeit Aufforderung zur Diskussion (ohne Lösung) → optional je eine zweite Entscheidung (Original bleibt) → Auflösung. Wer zuerst antwortet, wechselt pro Frage.
+- **Fortschritt:** Originalantwort = Versuch 1, Umentscheidung = Versuch 2, jeweils im eigenen Profil mit `mode: 'duo'`.
+- **Reload/Schließen:** Beamer-Fenster neu geladen → fragt per `hello` den aktuellen öffentlichen Stand ab. Laptop-Fenster geschlossen → Beamer zeigt „nicht verbunden“; das Duo ist gespeichert und lässt sich fortsetzen.
+- **Gespiegelter Beamer (Fallback):** Vor jeder privaten Antwort muss bestätigt werden, dass der Beamer ausgeblendet ist und die andere Person wegschaut. Ein reines Verdecken am Bildschirm wird bewusst nicht als Schutz angeboten.
 
 ## Datenmodell
 

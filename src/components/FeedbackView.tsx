@@ -1,4 +1,4 @@
-import type { Feedback, LockedAnswer, QuestionPrompt } from '../domain/quiz'
+import type { Feedback, LockedAnswer, QuestionPrompt, QuestionSolution } from '../domain/quiz'
 import { isPositive } from '../domain/learning'
 import { ACTION_LABELS, train, VERDICT_LABELS } from '../i18n/de'
 import { formatAnswer } from './format'
@@ -14,10 +14,12 @@ interface Props {
   second?: Attempt
   /** Duo: label for whose answers these are. */
   who?: string
+  /** Only verdict and answers; the caller shows SolutionDetails once for everyone. */
+  compact?: boolean
 }
 
 /** Full resolution after the answer is locked: why, the math, alternatives, assumptions. */
-export function FeedbackView({ prompt, first, second, who }: Props) {
+export function FeedbackView({ prompt, first, second, who, compact = false }: Props) {
   const final = second ?? first
   const { solution, verdict } = final.feedback
   const ok = isPositive(verdict)
@@ -46,7 +48,16 @@ export function FeedbackView({ prompt, first, second, who }: Props) {
         <p className="note">Du warst dir sicher – genau solche Stellen lohnen die Wiederholung.</p>
       )}
       {conf === 'geraten' && isPositive(first.feedback.verdict) && <p className="note">Gut geraten! Schau dir die Begründung trotzdem an.</p>}
-      {prompt.grading === 'strategy' && <p className="muted small">{train.strategyNote}</p>}
+      {!compact && prompt.grading === 'strategy' && <p className="muted small">{train.strategyNote}</p>}
+      {!compact && <SolutionDetails solution={solution} />}
+    </section>
+  )
+}
+
+/** Why, math, alternatives, assumptions and takeaway. Shared by solo feedback and the projector. */
+export function SolutionDetails({ solution }: { solution: QuestionSolution }) {
+  return (
+    <>
       <h3>{train.why}</h3>
       <p>{solution.explanation}</p>
       {solution.math && solution.math.length > 0 && (
@@ -86,6 +97,6 @@ export function FeedbackView({ prompt, first, second, who }: Props) {
           <strong>{train.takeaway}:</strong> {solution.takeaway}
         </p>
       )}
-    </section>
+    </>
   )
 }

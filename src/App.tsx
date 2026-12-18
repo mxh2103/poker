@@ -1,24 +1,28 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
+import type { DuoState } from './domain/duo'
 import { planSession, type SessionPlan, type SessionState } from './domain/learning'
 import { de } from './i18n/de'
 import { AcademyScreen } from './screens/AcademyScreen'
 import { CardLabScreen } from './screens/CardLabScreen'
 import { DecisionsScreen } from './screens/DecisionsScreen'
+import { DuoScreen } from './screens/DuoScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { TrainingScreen } from './screens/TrainingScreen'
+import { loadDuo } from './storage/duo'
 import { loadSession, saveSession } from './storage/sessions'
 import { useProfiles } from './storage/useProfiles'
 
-type Screen = 'home' | 'profiles' | 'cards' | 'settings' | 'academy' | 'decisions' | 'training'
+type Screen = 'home' | 'profiles' | 'cards' | 'settings' | 'academy' | 'decisions' | 'training' | 'duo'
 
 export default function App() {
   const profiles = useProfiles()
   const [screen, setScreen] = useState<Screen>('home')
   const [training, setTraining] = useState<SessionState>()
   const [saved, setSaved] = useState<{ profileId: string; state?: SessionState }>()
+  const [savedDuo, setSavedDuo] = useState<DuoState>()
   const active = profiles.active
   // Without an active profile there is only one sensible place to be.
   const current: Screen = !active && screen !== 'settings' ? 'profiles' : screen
@@ -29,6 +33,9 @@ export default function App() {
     let cancelled = false
     loadSession(activeId)
       .then((state) => !cancelled && setSaved({ profileId: activeId, state }))
+      .catch(() => {})
+    loadDuo()
+      .then((d) => !cancelled && setSavedDuo(d))
       .catch(() => {})
     return () => {
       cancelled = true
@@ -89,6 +96,13 @@ export default function App() {
           <AcademyScreen profile={active} onStart={start} />
         ) : current === 'decisions' ? (
           <DecisionsScreen profile={active} onStart={start} />
+        ) : current === 'duo' ? (
+          <DuoScreen
+            profiles={profiles.profiles}
+            initial={savedDuo && savedDuo.players.every((pl) => profiles.profiles.some((p) => p.id === pl.profileId)) ? savedDuo : undefined}
+            onRecord={(id, r) => profiles.record(id, r).catch(() => {})}
+            onExit={() => setScreen('home')}
+          />
         ) : current === 'training' && training ? (
           <TrainingScreen
             key={training.plan.id}
@@ -113,10 +127,12 @@ export default function App() {
             }}
             onAcademy={() => setScreen('academy')}
             onDecisions={() => setScreen('decisions')}
+            onDuo={() => setScreen('duo')}
+            duoPaused={!!savedDuo}
             onCardLab={() => setScreen('cards')}
           />
         )}
-        {current !== 'home' && current !== 'training' && active && (
+        {current !== 'home' && current !== 'training' && current !== 'duo' && active && (
           <button type="button" className="btn btn--ghost back" onClick={() => setScreen('home')}>
             ← {de.nav.back}
           </button>

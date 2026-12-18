@@ -22,4 +22,5 @@ npm run build
 - ✅ Hand-Evaluator (gegen `pokersolver` validiert) und Wahrscheinlichkeits-/Pot-Odds-Modul
 - ✅ Quiz-Datenschema: Lösung nur über eine verbindlich abgegebene Antwort
 - ✅ Academy (alle 14 Tagesthemen), Decision Trainer (11 Situationen), Tagestraining mit Wiederholung, Pause/Fortsetzen und Rückblick
-- ⏳ Duo, Session Review (PokerTH-Import experimentell, wartet auf echte Exportdateien)
+- ✅ Duo am Beamer: privates Laptop-Fenster + öffentliches Beamer-Fenster, Übergabe, Diskussion, getrennte Fortschritte, Fallback für gespiegelten Beamer
+- ⏳ Session Review (PokerTH-Import experimentell, wartet auf echte Exportdateien)
