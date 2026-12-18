@@ -70,6 +70,16 @@ export function DuoScreen({ profiles, initial, onRecord, onExit }: Props) {
     channel.current?.post({ type: 'state', state: publicState })
   }, [publicState])
 
+  // Record whenever an exercise is (or, after a reload, still is) revealed. Recording is
+  // idempotent, so replaying it on resume completes writes a closed window interrupted.
+  const revealedKey = state?.phase === 'revealed' && !state.finished ? `${state.id}:${state.index}` : undefined
+  useEffect(() => {
+    if (!revealedKey || !state || !question) return
+    recordBoth(state, question, onRecord).catch(() => {})
+    // Only once per revealed exercise (and once again after a reload).
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealedKey])
+
   function update(next: DuoState) {
     setState(next)
     ;(next.finished ? clearDuo() : saveDuo(next)).catch(() => {})
@@ -141,7 +151,6 @@ export function DuoScreen({ profiles, initial, onRecord, onExit }: Props) {
             if (revealedIndex.current === state.index) return
             revealedIndex.current = state.index
             update(revealSolution(state))
-            recordBoth(state, question, onRecord).catch(() => {})
           }}
           onNext={() => update(nextItem(state))}
         />

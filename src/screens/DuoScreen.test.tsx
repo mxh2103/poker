@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { newDuoState } from '../domain/duo'
+import { newDuoState, type DuoAnswer } from '../domain/duo'
 import { newProfile } from '../domain/profile'
 import { CHANNEL_NAME, type DuoMessage } from '../duo/channel'
 import { useStoreForTesting } from '../storage/profiles'
@@ -57,5 +57,18 @@ describe('DuoScreen ↔ projector channel', () => {
     // Each person's answer goes to their own profile.
     expect((onRecord.mock.calls as unknown as [string][]).map(([id]) => id).sort()).toEqual([anna.id, ben.id].sort())
     projector.close()
+  })
+
+  it('re-records answers when resuming an already revealed exercise (interrupted writes are completed)', async () => {
+    useStoreForTesting('duo-screen-resume')
+    const anna = newProfile('Anna')
+    const ben = newProfile('Ben')
+    const ans = (optionId: string) => ({ answer: { kind: 'single-choice' as const, optionId }, lockedAt: '2026-12-18T10:00:00.000Z' })
+    const base = newDuoState([anna, ben], [{ gen: 'rules-aktionen', seed: 3 }], 'extended', 'Test')
+    const revealed = { ...base, phase: 'revealed' as const, items: [{ ...base.items[0], answers: [ans('a'), ans('b')] as [DuoAnswer, DuoAnswer] }] }
+    const onRecord = vi.fn(async () => {})
+    render(<DuoScreen profiles={[anna, ben]} initial={revealed} onRecord={onRecord} onExit={() => {}} />)
+    await tick()
+    expect((onRecord.mock.calls as unknown as [string][]).map(([id]) => id).sort()).toEqual([anna.id, ben.id].sort())
   })
 })
