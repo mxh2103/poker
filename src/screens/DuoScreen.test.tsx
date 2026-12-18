@@ -71,4 +71,23 @@ describe('DuoScreen ↔ projector channel', () => {
     await tick()
     expect((onRecord.mock.calls as unknown as [string][]).map(([id]) => id).sort()).toEqual([anna.id, ben.id].sort())
   })
+
+  it('offers to reopen the projector window during a resumed session while it is disconnected', async () => {
+    useStoreForTesting('duo-screen-reopen')
+    const anna = newProfile('Anna')
+    const ben = newProfile('Ben')
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const initial = newDuoState([anna, ben], [{ gen: 'rules-aktionen', seed: 3 }], 'extended', 'Test')
+    render(<DuoScreen profiles={[anna, ben]} initial={initial} onRecord={async () => {}} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Beamer-Fenster öffnen' }))
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('#/beamer'), 'fuf-beamer', expect.any(String))
+
+    // Once a projector says hello, the button goes away.
+    const projector = new BroadcastChannel(CHANNEL_NAME)
+    projector.postMessage({ type: 'hello' } satisfies DuoMessage)
+    await tick()
+    expect(screen.queryByRole('button', { name: 'Beamer-Fenster öffnen' })).toBeNull()
+    projector.close()
+    open.mockRestore()
+  })
 })

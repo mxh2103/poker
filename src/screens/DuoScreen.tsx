@@ -117,6 +117,7 @@ export function DuoScreen({ profiles, initial, onRecord, onExit }: Props) {
         <span className="badge">{state.title}</span>
         <span className="muted">{duo.progress(state.index + 1, state.items.length)}</span>
         {state.mode === 'extended' && <span className={`badge ${projectorConnected ? '' : 'badge--warn'}`}>{projectorConnected ? duoText.projectorOn : duoText.projectorOff}</span>}
+        {state.mode === 'extended' && !projectorConnected && <OpenProjectorButton small />}
       </header>
 
       {state.phase === 'handover' && (
@@ -223,6 +224,18 @@ const duoText = {
   separateProgress: 'Jede Antwort wurde im eigenen Profil gespeichert – Fehler kommen in eurem jeweiligen Solo-Training wieder.',
 }
 
+function openProjectorWindow() {
+  window.open(`${window.location.pathname}#/beamer`, 'fuf-beamer', 'popup,width=1280,height=720')
+}
+
+function OpenProjectorButton({ small = false }: { small?: boolean }) {
+  return (
+    <button type="button" className={small ? 'btn btn--small' : 'btn'} onClick={openProjectorWindow}>
+      {duoText.openProjector}
+    </button>
+  )
+}
+
 function DuoSetup({ profiles, projectorConnected, onStart }: { profiles: Profile[]; projectorConnected: boolean; onStart: (s: DuoState) => void }) {
   const [a, setA] = useState(profiles[0]?.id)
   const [b, setB] = useState(profiles[1]?.id)
@@ -285,9 +298,7 @@ function DuoSetup({ profiles, projectorConnected, onStart }: { profiles: Profile
         <p className="muted small">{mode === 'extended' ? duoText.extendedHelp : duoText.mirroredHelp}</p>
         {mode === 'extended' && (
           <div className="row">
-            <button type="button" className="btn" onClick={() => window.open(`${window.location.pathname}#/beamer`, 'fuf-beamer', 'popup,width=1280,height=720')}>
-              {duoText.openProjector}
-            </button>
+            <OpenProjectorButton />
             <span className={`badge ${projectorConnected ? '' : 'badge--warn'}`}>{projectorConnected ? duoText.projectorOn : duoText.projectorOff}</span>
           </div>
         )}
