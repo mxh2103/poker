@@ -13,7 +13,7 @@ export function hero(table: TableSnapshot) {
 
 /** Highest amount any player has put in on the current street. */
 export function currentBet(table: TableSnapshot): number {
-  return Math.max(0, ...table.players.map((p) => p.committed))
+  return Math.max(table.facingBet ?? 0, ...table.players.map((p) => p.committed))
 }
 
 /** What the hero still has to put in to continue (capped by their stack). */
@@ -37,7 +37,7 @@ export function legalActions(table: TableSnapshot): PokerAction[] {
   // If every opponent still in the hand is all-in, nobody can respond to a raise.
   const opponentsCanAct = table.players.some((p) => p.seat !== h.seat && !p.folded && p.stack > 0)
   const actions: PokerAction[] = []
-  if (!opponentsCanAct) {
+  if (!opponentsCanAct || table.raiseClosed) {
     if (toCall === 0) return ['check']
     return h.stack <= toCall ? ['fold', 'all-in'] : ['fold', 'call']
   }
@@ -78,6 +78,7 @@ export function validateAmount(table: TableSnapshot, action: PokerAction, amount
  * Blinds 1/2, UTG raises to 6 → 6 − 2 = 4, so the minimum re-raise is to 10.
  */
 export function lastRaiseIncrement(table: TableSnapshot): number {
+  if (table.lastRaise !== undefined) return Math.max(table.lastRaise, table.blinds.big)
   const bet = currentBet(table)
   const below = Math.max(0, ...table.players.map((p) => p.committed).filter((c) => c < bet))
   return Math.max(bet - below, table.blinds.big)

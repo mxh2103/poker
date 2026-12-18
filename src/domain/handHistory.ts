@@ -67,11 +67,26 @@ interface Seat {
   folded: boolean
 }
 
+/** Betting state of the current street. */
+export interface Round {
+  /** What everyone has to match. Preflop at least the big blind, even if the BB is short. */
+  facingBet: number
+  /** Size of the last full bet or raise (the minimum raise increment). */
+  lastFullRaise: number
+  /** Who has acted since the last full bet/raise: after a short all-in they may only call or fold. */
+  acted: Position[]
+}
+
 export interface ReplayState {
   street: Street
   seats: Seat[]
   pot: number
   history: string[]
+  round: Round
+}
+
+function freshRound(street: Street, blinds: ManualHand['blinds']): Round {
+  return { facingBet: street === 'preflop' ? blinds.big : 0, lastFullRaise: blinds.big, acted: [] }
 }
 
 function verb(a: HandAction, put: number): string {
@@ -102,8 +117,14 @@ function snapshotFor(state: ReplayState, hand: ManualHand, actor: Position): Tab
     history: [...state.history],
   }
   const me = base.players[base.heroSeat]
-  const bet = Math.max(0, ...base.players.map((p) => p.committed))
-  return { ...base, toCall: Math.min(me.stack, Math.max(0, bet - me.committed)) }
+  const bet = Math.max(state.round.facingBet, ...base.players.map((p) => p.committed))
+  return {
+    ...base,
+    toCall: Math.min(me.stack, Math.max(0, bet - me.committed)),
+    facingBet: bet,
+    lastRaise: state.round.lastFullRaise,
+    raiseClosed: state.round.acted.includes(actor),
+  }
 }
 
 /** The next player in acting order after `last` (or the first of the street) who still has to act. */
@@ -152,10 +173,11 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
   let pending = new Set<Position>(seats.filter((s) => s.stack > 0).map((s) => s.position))
   /** Who acted last on this street; the next actor is the next open seat after them. */
   let lastActor: Position | null = null
+  let round = freshRound('preflop', hand.blinds)
   const stillToAct = () => {
     const live = seats.filter((s) => !s.folded)
     if (live.length < 2) return []
-    const bet = Math.max(0, ...seats.map((s) => s.committed))
+    const bet = Math.max(round.facingBet, ...seats.map((s) => s.committed))
     const canAct = live.filter((s) => s.stack > 0)
     // Nobody left to bet against: only an open call still has to be answered.
     if (canAct.length < 2) return canAct.filter((s) => s.committed < bet)
@@ -177,6 +199,7 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
       street = a.street
       pending = new Set(seats.filter((s) => !s.folded && s.stack > 0).map((s) => s.position))
       lastActor = null
+      round = freshRound(street, hand.blinds)
       for (const s of seats) s.committed = 0
       const shown = hand.board.slice(0, BOARD_COUNT[street])
       history.push(`${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}${shown.every(Boolean) ? '' : ' (Karten teilweise unbekannt)'}: Pot ${pot}.`)
@@ -185,8 +208,7 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
     if (seat.folded) throw new ReplayError(i, `${NAMES[a.position]} hat schon gefoldet.`)
     const next = nextToAct(street, lastActor, stillToAct().map((x) => x.position))
     if (next !== a.position) throw new ReplayError(i, `${NAMES[a.position]} ist hier nicht am Zug${next ? ` – zuerst ist ${NAMES[next]} dran` : ''}.`)
-    const betBefore = Math.max(0, ...seats.map((s) => s.committed))
-    const table = snapshotFor({ street, seats, pot, history }, hand, a.position)
+    const table = snapshotFor({ street, seats, pot, history, round }, hand, a.position)
     const legal = legalActions(table)
     if (!legal.includes(a.action)) throw new ReplayError(i, `${NAMES[a.position]} kann hier nicht „${a.action}“ (erlaubt: ${legal.join(', ') || 'nichts'}).`)
     let put = 0
@@ -202,11 +224,20 @@ export function replay(hand: ManualHand, upTo = hand.actions.length): ReplayStat
     pot += put
     pending.delete(a.position)
     lastActor = a.position
-    // A bet or raise reopens the action for everyone else still in the hand.
-    if (seat.committed > betBefore) pending = new Set(seats.filter((s) => !s.folded && s.stack > 0 && s !== seat).map((s) => s.position))
+    const facing = table.facingBet ?? 0
+    if (seat.committed > facing) {
+      // Everyone else still in the hand has to respond to the higher bet …
+      pending = new Set(seats.filter((s) => !s.folded && s.stack > 0 && s !== seat).map((s) => s.position))
+      const increment = seat.committed - facing
+      // … but only a full bet/raise reopens raising for players who already acted.
+      if (increment >= round.lastFullRaise) round = { facingBet: seat.committed, lastFullRaise: increment, acted: [a.position] }
+      else round = { ...round, facingBet: seat.committed, acted: [...round.acted, a.position] }
+    } else {
+      round = { ...round, acted: [...round.acted, a.position] }
+    }
     history.push(`${NAMES[a.position]}${a.position === hand.hero ? ' (du)' : ''} ${verb(a, put)}.`)
   }
-  return { street, seats, pot, history }
+  return { street, seats, pot, history, round }
 }
 
 /** Indices of the hero's own decisions – the points a review can pause at. */
@@ -235,6 +266,7 @@ export function decisionPoint(hand: ManualHand, index: number): DecisionPoint {
   // The street may change with this very action (first action on the flop).
   const street = actual.street
   const visible = { ...state, street, seats: state.street === street ? state.seats : state.seats.map((s) => ({ ...s, committed: 0 })) }
+  if (state.street !== street) visible.round = freshRound(street, hand.blinds)
   if (state.street !== street) visible.history = [...state.history, `${street === 'flop' ? 'Flop' : street === 'turn' ? 'Turn' : 'River'}: Pot ${state.pot}.`]
   const table = snapshotFor(visible, hand, hand.hero)
   const heroSeat = state.seats[SEATS.indexOf(hand.hero)]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cards } from './cards'
 import { HandCategory } from './evaluator'
+import { legalActions } from './table'
 import { decisionPoint, emptyHand, handFingerprint, handProblems, heroDecisionPoints, replay, reviewFacts, suggestedMistakes, type ManualHand } from './handHistory'
 
 function drawHand(): ManualHand {
@@ -163,5 +164,48 @@ describe('manual hand replay', () => {
     expect(() => replay(h)).toThrow(/Blinds müssen/)
     h.blinds = { small: 5, big: 2 }
     expect(handProblems(h)).toContain('Der Small Blind darf nicht größer als der Big Blind sein.')
+  })
+
+  it('a short big blind still sets the full preflop bring-in', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'SB',
+      stacks: { BTN: 200, SB: 200, BB: 1, UTG: 200 },
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'UTG', action: 'call' },
+        { street: 'preflop', position: 'BTN', action: 'call' },
+        { street: 'preflop', position: 'SB', action: 'check' },
+      ],
+    }
+    expect(() => replay(h)).toThrow(/Aktion 3: Small Blind kann hier nicht „check“/)
+    h.actions[2] = { street: 'preflop', position: 'SB', action: 'call' }
+    const s = replay(h)
+    expect(s.pot).toBe(2 + 2 + 2 + 1)
+    expect(decisionPoint(h, 2).table.toCall).toBe(1)
+  })
+
+  it('a short all-in does not reopen raising for players who already acted', () => {
+    const h: ManualHand = {
+      ...emptyHand(new Date('2026-12-18T10:00:00Z')),
+      hero: 'UTG',
+      stacks: { BTN: 7, SB: 200, BB: 200, UTG: 200 },
+      hole: cards('Ah Kh'),
+      actions: [
+        { street: 'preflop', position: 'UTG', action: 'raise', amount: 6 },
+        { street: 'preflop', position: 'BTN', action: 'all-in' },
+        { street: 'preflop', position: 'SB', action: 'fold' },
+        { street: 'preflop', position: 'BB', action: 'call' },
+        { street: 'preflop', position: 'UTG', action: 'raise', amount: 9 },
+      ],
+    }
+    expect(() => replay(h)).toThrow(/Aktion 5: UTG kann hier nicht „raise“ \(erlaubt: fold, call\)/)
+    const p = decisionPoint(h, 4)
+    expect(p.table.toCall).toBe(1)
+    expect(legalActions(p.table)).toEqual(['fold', 'call'])
+    // BB had not acted yet, so BB may still raise over the short all-in.
+    expect(legalActions(decisionPoint({ ...h, hero: 'BB' }, 3).table)).toContain('raise')
+    h.actions[4] = { street: 'preflop', position: 'UTG', action: 'call' }
+    expect(replay(h).pot).toBe(1 + 7 + 7 + 7)
   })
 })
